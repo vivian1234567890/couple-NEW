@@ -3513,6 +3513,108 @@
       let authWatching = false;
       let loginBusy = false;
       let loggingOut = false;
+      let loginError = "";
+
+      /* 手機的登入視窗常常停在白畫面、傳不回結果，所以手機改成在同一頁前往 Google，
+         選完帳號再帶著登入憑證（id_token）回到這個網址。
+         這個網址要加在 Google Cloud 用戶端的「已授權的重新導向 URI」 */
+      const GOOGLE_CLIENT_ID =
+        "392906968197-ntev5pg6ht77v6po3hr9971900usnu58.apps.googleusercontent.com";
+      const LOGIN_RETURN_KEY = "couple-login-return";
+      const IS_PHONE =
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+        (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
+      // 從 Google 回來時，網址 # 後面會有結果；讀完馬上從網址列移除
+      let loginReturn = (() => {
+        const q = new URLSearchParams(location.hash.slice(1));
+        if (!q.has("state") || !(q.has("id_token") || q.has("error"))) return null;
+        history.replaceState(null, "", location.pathname + location.search);
+        return q;
+      })();
+
+      const randomText = () =>
+        Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
+          b.toString(16).padStart(2, "0"),
+        ).join("");
+      async function sha256Hex(text) {
+        const buf = await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(text),
+        );
+        return Array.from(new Uint8Array(buf), (b) =>
+          b.toString(16).padStart(2, "0"),
+        ).join("");
+      }
+
+      async function goToGoogleLogin() {
+        const state = randomText();
+        const nonce = randomText();
+        sessionStorage.setItem(LOGIN_RETURN_KEY, JSON.stringify({ state, nonce }));
+        const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+        url.search = new URLSearchParams({
+          client_id: GOOGLE_CLIENT_ID,
+          redirect_uri: new URL("./", location.href.split(/[?#]/)[0]).href,
+          response_type: "id_token",
+          scope: "openid email profile",
+          nonce: await sha256Hex(nonce),
+          state,
+          prompt: "select_account",
+        });
+        location.href = url.href;
+      }
+
+      async function finishGoogleLogin() {
+        const q = loginReturn;
+        if (!q) return;
+        loginBusy = true;
+        try {
+          let saved = null;
+          try {
+            saved = JSON.parse(sessionStorage.getItem(LOGIN_RETURN_KEY));
+            sessionStorage.removeItem(LOGIN_RETURN_KEY);
+          } catch (e) {}
+          // 只接受這個分頁自己發出的登入，避免別人用連結讓你登入到他的帳號
+          if (!saved || saved.state !== q.get("state")) {
+            const e = new Error("登入狀態不符");
+            e.code = "state-mismatch";
+            throw e;
+          }
+          if (q.has("error")) {
+            const e = new Error(q.get("error"));
+            e.code = q.get("error");
+            throw e;
+          }
+          const credential = new authApi.OAuthProvider("google.com").credential({
+            idToken: q.get("id_token"),
+            rawNonce: saved.nonce,
+          });
+          const result = await authApi.signInWithCredential(auth, credential);
+          loginReturn = null;
+          loginBusy = false;
+          currentUser = result.user;
+          enterApp();
+        } catch (e) {
+          loginReturn = null;
+          loginBusy = false;
+          failLogin(e);
+          if (currentUser) enterApp(); // 原本就登入著，繼續用原本的帳號
+        }
+      }
+
+      function failLogin(e) {
+        const code = (e && e.code) || "";
+        if (
+          code === "auth/popup-closed-by-user" ||
+          code === "auth/cancelled-popup-request" ||
+          code === "access_denied"
+        )
+          return showLogin(); // 使用者自己取消
+        console.error("登入失敗", e);
+        loginError =
+          LOGIN_ERRORS[code] || `登入失敗，請再試一次（${code || "未知錯誤"}）`;
+        showLogin();
+      }
 
       function watchAuth() {
         if (authWatching) return;
@@ -3520,6 +3622,8 @@
         authApi.onAuthStateChanged(auth, (user) => {
           if (loggingOut) return; // logout() 會自己清資料並重新整理
           currentUser = user;
+          // 剛從 Google 回來：等 finishGoogleLogin 換成新選的帳號再進入
+          if (loginReturn) return showLogin();
           if (!user) {
             // 在別的分頁登出：重新整理，停掉這一頁的同步
             if (cloudMode) location.reload();
@@ -3528,6 +3632,7 @@
           }
           enterApp();
         });
+        finishGoogleLogin();
       }
       function enterApp() {
         if (accessDenied && cloudMode) {
@@ -3536,6 +3641,7 @@
           return;
         }
         accessDenied = false;
+        loginError = "";
         setLoginVisible(false);
         document.getElementById("accountEmail").textContent =
           currentUser.email || "";
@@ -3568,11 +3674,14 @@
           ? "換一個 Google 帳號"
           : IN_LINE
             ? "用手機瀏覽器開啟"
-            : "用 Google 登入";
+            : loginBusy
+              ? "登入中…"
+              : "用 Google 登入";
+        document.getElementById("loginBtn").disabled = loginBusy;
         document.getElementById("loginBtn").hidden = IN_APP && !IN_LINE;
         document.getElementById("loginMsg").textContent = IN_APP
           ? "這裡是 App 內建的瀏覽器，Google 不允許登入。請改用 Safari 或 Chrome 開啟這個網頁。"
-          : "";
+          : loginError;
         setLoginVisible(true);
         updateSyncBadge();
       }
@@ -3582,6 +3691,7 @@
         "auth/unauthorized-domain": "這個網址還沒加入 Firebase 的授權網域",
         "auth/operation-not-allowed": "Firebase 還沒有啟用 Google 登入",
         "auth/network-request-failed": "網路不穩，請再試一次",
+        "state-mismatch": "登入逾時或換了分頁，請再按一次登入",
       };
       async function loginWithGoogle() {
         if (IN_LINE) {
@@ -3590,31 +3700,31 @@
         }
         if (!auth || loginBusy) return;
         loginBusy = true;
-        const btn = document.getElementById("loginBtn");
-        const msg = document.getElementById("loginMsg");
-        btn.disabled = true;
-        msg.textContent = "";
+        loginError = "";
+        showLogin();
         try {
+          if (IS_PHONE) {
+            await goToGoogleLogin(); // 接著會離開這一頁
+            return;
+          }
           const provider = new authApi.GoogleAuthProvider();
           provider.setCustomParameters({ prompt: "select_account" });
           const result = await authApi.signInWithPopup(auth, provider);
+          loginBusy = false;
           // 重新登入同一個帳號時 onAuthStateChanged 不會再觸發，所以這裡也要進入一次
           currentUser = result.user;
           enterApp();
         } catch (e) {
-          const code = (e && e.code) || "";
-          if (
-            code !== "auth/popup-closed-by-user" &&
-            code !== "auth/cancelled-popup-request"
-          ) {
-            console.error("登入失敗", e);
-            msg.textContent = LOGIN_ERRORS[code] || `登入失敗，請再試一次（${code || "未知錯誤"}）`;
-          }
-        } finally {
           loginBusy = false;
-          btn.disabled = false;
+          failLogin(e);
         }
       }
+      // 在 Google 頁面按「上一頁」回來時，讓登入按鈕恢復可以按
+      window.addEventListener("pageshow", (e) => {
+        if (!e.persisted || !loginBusy) return;
+        loginBusy = false;
+        showLogin();
+      });
 
       async function logout() {
         const unsynced =
