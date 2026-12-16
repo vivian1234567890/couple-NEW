@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>我們的積分樂園</title>
+    <script>
+      // Google 不允許在 LINE、FB、IG 的內建瀏覽器裡登入。
+      // LINE 看到網址有 openExternalBrowser=1，就會改用手機的瀏覽器開啟
+      const IN_LINE = /\bLine\//i.test(navigator.userAgent);
+      const IN_APP = IN_LINE || /FBAN|FBAV|Instagram/i.test(navigator.userAgent);
+      function openOutsideLine() {
+        const url = new URL(location.href);
+        url.searchParams.set("openExternalBrowser", "1");
+        location.href = url.href;
+      }
+      // 網址已經有這個參數就不再跳，避免一直重複
+      if (IN_LINE && !new URLSearchParams(location.search).has("openExternalBrowser"))
+        openOutsideLine();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap"
@@ -3552,12 +3566,13 @@
           : "這裡是兩個人的小天地，請先登入 💕";
         document.getElementById("loginBtn").textContent = accessDenied
           ? "換一個 Google 帳號"
-          : "用 Google 登入";
-        // Google 不允許在 LINE、FB、IG 的內建瀏覽器裡登入
-        document.getElementById("loginMsg").textContent =
-          /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)
-            ? "這裡是 App 內建的瀏覽器，Google 不允許登入。請改用 Safari 或 Chrome 開啟這個網頁。"
-            : "";
+          : IN_LINE
+            ? "用手機瀏覽器開啟"
+            : "用 Google 登入";
+        document.getElementById("loginBtn").hidden = IN_APP && !IN_LINE;
+        document.getElementById("loginMsg").textContent = IN_APP
+          ? "這裡是 App 內建的瀏覽器，Google 不允許登入。請改用 Safari 或 Chrome 開啟這個網頁。"
+          : "";
         setLoginVisible(true);
         updateSyncBadge();
       }
@@ -3569,6 +3584,10 @@
         "auth/network-request-failed": "網路不穩，請再試一次",
       };
       async function loginWithGoogle() {
+        if (IN_LINE) {
+          openOutsideLine();
+          return;
+        }
         if (!auth || loginBusy) return;
         loginBusy = true;
         const btn = document.getElementById("loginBtn");
