@@ -3048,7 +3048,10 @@
         fsDeleteDoc = null,
         fsOnSnapshot = null,
         fsCollection = null,
-        fsGetDocs = null,
+        fsGetDocsFromServer = null,
+        fsStartAfter = null,
+        fsWhere = null,
+        fsGetCount = null,
         fsQuery = null,
         fsOrderBy = null,
         fsLimit = null,
@@ -3069,7 +3072,10 @@
             deleteDoc,
             onSnapshot,
             collection,
-            getDocs,
+            getDocsFromServer,
+            startAfter,
+            where,
+            getCountFromServer,
             query,
             orderBy,
             limit,
@@ -3082,7 +3088,16 @@
           );
           const firebaseApp = initializeApp(firebaseConfig);
           authApi = authModule;
-          auth = authModule.getAuth(firebaseApp);
+          // 手機不用跳出視窗登入，所以不載入視窗元件；
+          // 用 getAuth 的話，手機要等那個元件載入完才會開始連線，常常卡住
+          auth = IS_PHONE
+            ? authModule.initializeAuth(firebaseApp, {
+                persistence: [
+                  authModule.indexedDBLocalPersistence,
+                  authModule.browserLocalPersistence,
+                ],
+              })
+            : authModule.getAuth(firebaseApp);
           db = getFirestore(firebaseApp);
           fsDoc = doc;
           fsGetDoc = getDoc;
@@ -3090,7 +3105,10 @@
           fsDeleteDoc = deleteDoc;
           fsOnSnapshot = onSnapshot;
           fsCollection = collection;
-          fsGetDocs = getDocs;
+          fsGetDocsFromServer = getDocsFromServer;
+          fsStartAfter = startAfter;
+          fsWhere = where;
+          fsGetCount = getCountFromServer;
           fsQuery = query;
           fsOrderBy = orderBy;
           fsLimit = limit;
@@ -3289,6 +3307,7 @@
       const MAX_OP_HISTORY = 200;
 
       let cloudMode = false; // 已連上雲端
+      let cloudPhotosLoaded = false; // 照片已從雲端讀過一次
       let connectFailed = false;
       let connecting = false;
       let cloudData = null; // 最後確認過的雲端資料（不含相片）
@@ -3496,13 +3515,7 @@
         }
         rebuildFromCloud();
         listenForRemoteUpdates();
-        try {
-          await loadPhotosFromCloud();
-          renderPhotos();
-          listenForPhotoUpdates();
-        } catch (e) {
-          console.error("相片同步啟動失敗", e);
-        }
+        startPhotoSync(); // 照片很大，放在背景載入，不要卡住點數和留言的同步
         return true;
       }
 
@@ -3750,7 +3763,10 @@
         if (cloudMode) {
           try {
             localStorage.removeItem(STORAGE_KEY);
-            localStorage.removeItem(STORAGE_KEY + "-photos");
+            localStorage.removeItem(LEGACY_PHOTOS_KEY);
+            localStorage.removeItem(PHOTO_SYNC_KEY);
+            await photoSaveChain;
+            await photoStore("readwrite", (store) => store.clear());
           } catch (e) {}
         }
         location.reload();
@@ -3936,6 +3952,10 @@
           renderGoals2,
         );
         renderSection("savings", s.savings, "savings-section", renderSavings);
+        renderSection("deletedPhotos", asArray(s.deletedPhotos), null, () => {
+          const deleted = new Set(asArray(s.deletedPhotos));
+          if (s.photos.some((p) => deleted.has(p.id))) setPhotos(s.photos);
+        });
       }
 
       /* ============================================================
@@ -3945,16 +3965,77 @@
         return fsDoc(db, "coupleSync", STORAGE_KEY, PHOTOS_COLLECTION, id);
       }
 
+      /* ---------- 照片存一份在這台裝置（IndexedDB） ----------
+         localStorage 只有 5 MB 左右，放不下全部照片，所以改存在 IndexedDB。
+         重開網頁時先顯示這裡的照片，再向雲端拿有變動的部分 */
+      const PHOTO_DB = "couple-photos";
+      const PHOTO_SYNC_KEY = STORAGE_KEY + "-photos-sync"; // 已同步到哪個時間點
+      const LEGACY_PHOTOS_KEY = STORAGE_KEY + "-photos";
+      let photoDbPromise = null;
+      let photoSaveChain = Promise.resolve();
+      let savedPhotos = new Map(); // id -> 已存進裝置的版本
+
+      const photoVersion = (p) =>
+        [p.updatedAt || 0, p.order, p.cap || "", (p.data || "").length].join("|");
+
+      function openPhotoDb() {
+        if (!photoDbPromise)
+          photoDbPromise = new Promise((resolve, reject) => {
+            const req = indexedDB.open(PHOTO_DB, 1);
+            req.onupgradeneeded = () =>
+              req.result.createObjectStore("photos", { keyPath: "id" });
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        return photoDbPromise;
+      }
+      async function photoStore(mode, work) {
+        const pdb = await openPhotoDb();
+        return new Promise((resolve, reject) => {
+          const tx = pdb.transaction("photos", mode);
+          const req = work(tx.objectStore("photos"));
+          tx.oncomplete = () => resolve(req && req.result);
+          tx.onerror = tx.onabort = () => reject(tx.error);
+        });
+      }
+
+      // 只寫入有變動的照片；排隊執行，避免同時寫入互相干擾
       function persistPhotosLocally() {
+        const list = state.photos.filter((p) => p && p.id);
+        photoSaveChain = photoSaveChain
+          .then(async () => {
+            const next = new Map(list.map((p) => [p.id, photoVersion(p)]));
+            const changed = list.filter((p) => savedPhotos.get(p.id) !== next.get(p.id));
+            const gone = [...savedPhotos.keys()].filter((id) => !next.has(id));
+            if (changed.length || gone.length)
+              await photoStore("readwrite", (store) => {
+                changed.forEach((p) => store.put({ ...p }));
+                gone.forEach((id) => store.delete(id));
+              });
+            savedPhotos = next;
+            localStorage.removeItem(LEGACY_PHOTOS_KEY);
+          })
+          .catch((e) => {
+            console.error("本機相片儲存失敗（可能超出本機儲存空間）", e);
+          });
+        return photoSaveChain;
+      }
+
+      async function loadCachedPhotos() {
         try {
-          localStorage.setItem(
-            STORAGE_KEY + "-photos",
-            JSON.stringify(state.photos),
-          );
+          // 有些瀏覽器的 IndexedDB 偶爾會沒有回應，最多等 3 秒
+          const list = await Promise.race([
+            photoStore("readonly", (store) => store.getAll()),
+            wait(3000).then(() => null),
+          ]);
+          if (!list || !list.length) return;
+          savedPhotos = new Map(list.map((p) => [p.id, photoVersion(p)]));
+          setPhotos(list);
         } catch (e) {
-          console.error("本機相片儲存失敗（可能超出本機儲存空間）", e);
+          console.error("讀取本機相片失敗", e);
         }
       }
+      let photoCacheReady = Promise.resolve();
 
       // 還沒連上雲端時做的照片變更，先記下來，連上後再補送（不會被雲端清單蓋掉）
       const unsyncedPhotos = new Map(); // id -> photo（新增或改文字）
@@ -3989,6 +4070,10 @@
         persistPhotosLocally();
         if (!photoId) return;
         unsyncedPhotos.delete(photoId);
+        commit((s) => {
+          const ids = asArray(s.deletedPhotos).filter((id) => id !== photoId);
+          s.deletedPhotos = [photoId, ...ids].slice(0, 100);
+        });
         if (!db || !cloudMode) {
           unsyncedPhotoDeletes.add(photoId);
           return;
@@ -4082,21 +4167,104 @@
         }
       }
 
+      const photosCollection = () =>
+        fsCollection(db, "coupleSync", STORAGE_KEY, PHOTOS_COLLECTION);
+
+      async function startPhotoSync() {
+        await photoCacheReady;
+        for (let attempt = 0; ; attempt++) {
+          try {
+            if (!(await updateCachedPhotos())) await loadPhotosFromCloud();
+            break;
+          } catch (e) {
+            console.error("雲端相片讀取失敗，稍後再試", e);
+            if (accessDenied) return;
+            await wait(Math.min(30000, 3000 * (attempt + 1)));
+          }
+        }
+        cloudPhotosLoaded = true;
+        if (!lbEditing) renderPhotos();
+        // 照片確定存進裝置後，才記錄同步到哪裡
+        const newest = Math.max(0, ...state.photos.map((p) => num(p.updatedAt)));
+        await persistPhotosLocally();
+        if (state.photos.length && savedPhotos.size === state.photos.length)
+          try {
+            localStorage.setItem(PHOTO_SYNC_KEY, String(newest));
+          } catch (e) {}
+        listenForPhotoUpdates(newest || Date.now());
+      }
+
+      // 往前多抓 10 分鐘，避免兩支手機時間不同而漏掉
+      const photosChangedSince = (t) =>
+        fsQuery(photosCollection(), fsWhere("updatedAt", ">", t - 600000));
+
+      // 裝置裡已經有照片時，只下載有變動的。回傳 false 代表需要全部重新讀取
+      async function updateCachedPhotos() {
+        const since = num(localStorage.getItem(PHOTO_SYNC_KEY));
+        if (!since || !savedPhotos.size) return false;
+        const snap = await fsGetDocsFromServer(photosChangedSince(since));
+        const byId = new Map(state.photos.map((p) => [p.id, p]));
+        snap.docs.forEach((d) => {
+          const photo = { id: d.id, ...d.data() };
+          if (photo.data) byId.set(photo.id, photo);
+        });
+        setPhotos([...byId.values()]);
+        await flushUnsyncedPhotos();
+        // 張數和雲端一樣才算完整；不一樣（例如舊版網頁刪過照片）就重新讀取
+        const count = await fsGetCount(
+          fsQuery(photosCollection(), fsOrderBy("order", "desc")),
+        );
+        return Math.min(count.data().count, MAX_PHOTOS) === state.photos.length;
+      }
+
+      // 用雲端照片更新清單，保留還沒上傳成功的照片，去掉已刪除的照片
+      function setPhotos(list) {
+        const byId = new Map(list.map((p) => [p.id, p]));
+        unsyncedPhotos.forEach((photo, id) => {
+          if (!byId.has(id)) byId.set(id, photo);
+        });
+        const deleted = new Set(asArray(state.deletedPhotos));
+        state.photos = [...byId.values()]
+          .filter((p) => !deleted.has(p.id) && !unsyncedPhotoDeletes.has(p.id))
+          .sort((a, b) => num(b.order) - num(a.order));
+        syncLightboxIndex();
+        if (!lbEditing) renderPhotos();
+      }
+
+      // 分批讀取：讀到幾張就先顯示幾張，不用等全部下載完
+      async function readPhotosInBatches() {
+        const startedAt = Date.now();
+        const loaded = [];
+        let last = null;
+        while (loaded.length < MAX_PHOTOS) {
+          const parts = [fsOrderBy("order", "desc"), fsLimit(PHOTO_BATCH)];
+          if (last) parts.push(fsStartAfter(last));
+          // 一定要從伺服器讀：連線不穩時會丟出錯誤，不會誤以為雲端沒有照片
+          const snap = await fsGetDocsFromServer(fsQuery(photosCollection(), ...parts));
+          if (snap.empty) break;
+          snap.docs.forEach((d) => loaded.push({ id: d.id, ...d.data() }));
+          last = snap.docs[snap.docs.length - 1];
+          setPhotos([...state.photos, ...loaded]);
+          if (snap.docs.length < PHOTO_BATCH) break;
+        }
+        if (loaded.length) {
+          // 全部讀完，拿掉雲端已經沒有的照片；載入途中自己新增的要留著
+          const ids = new Set(loaded.map((p) => p.id));
+          setPhotos(
+            state.photos.filter((p) => ids.has(p.id) || num(p.order) >= startedAt),
+          );
+        }
+        return loaded.length;
+      }
+
       async function loadPhotosFromCloud() {
         if (!db) return;
+        if (await readPhotosInBatches()) {
+          await flushUnsyncedPhotos();
+          persistPhotosLocally();
+          return;
+        }
         try {
-          const q = fsQuery(
-            fsCollection(db, "coupleSync", STORAGE_KEY, PHOTOS_COLLECTION),
-            fsOrderBy("order", "desc"),
-            fsLimit(MAX_PHOTOS),
-          );
-          const snap = await fsGetDocs(q);
-          if (!snap.empty) {
-            state.photos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-            await flushUnsyncedPhotos();
-            persistPhotosLocally();
-            return;
-          }
           if (unsyncedPhotos.size || unsyncedPhotoDeletes.size) {
             // 雲端沒有照片：先把離線時的變更補上去，再走舊版搬移流程
             const local = state.photos;
@@ -4104,7 +4272,10 @@
             state.photos = local.filter((p) => !unsyncedPhotoDeletes.has(p.id));
           }
           const legacy = await loadLegacyChunkedPhotos();
-          const source = legacy.length > state.photos.length ? legacy : state.photos;
+          const deleted = new Set(asArray(state.deletedPhotos));
+          const source = (
+            legacy.length > state.photos.length ? legacy : state.photos
+          ).filter((p) => !deleted.has(p.id));
           if (source.length) {
             state.photos = source;
             persistPhotosLocally();
@@ -4145,27 +4316,22 @@
         state.photos.sort((a, b) => num(b.order) - num(a.order));
       }
 
-      function listenForPhotoUpdates() {
+      // 只監聽開始載入之後有變動的照片，不用把全部照片再下載一次。
+      // 對方刪除的照片由主要資料裡的 deletedPhotos 通知
+      function listenForPhotoUpdates(since) {
         if (!db) return;
         try {
-          const q = fsQuery(
-            fsCollection(db, "coupleSync", STORAGE_KEY, PHOTOS_COLLECTION),
-            fsOrderBy("order", "desc"),
-            fsLimit(MAX_PHOTOS),
-          );
           fsOnSnapshot(
-            q,
+            photosChangedSince(since),
             (snap) => {
-              state.photos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-              // 還沒成功上傳的照片繼續顯示，不要被雲端清單蓋掉
-              unsyncedPhotos.forEach((photo, id) => {
-                if (!state.photos.some((p) => p.id === id)) state.photos.push(photo);
+              const byId = new Map(state.photos.map((p) => [p.id, p]));
+              snap.docChanges().forEach((c) => {
+                const photo = { id: c.doc.id, ...c.doc.data() };
+                if (c.type === "removed") byId.delete(photo.id);
+                else if (photo.data) byId.set(photo.id, photo);
               });
-              state.photos = state.photos.filter((p) => !unsyncedPhotoDeletes.has(p.id));
-              state.photos.sort((a, b) => num(b.order) - num(a.order));
+              setPhotos([...byId.values()]);
               persistPhotosLocally();
-              syncLightboxIndex();
-              if (!lbEditing) renderPhotos();
             },
             (err) => {
               console.error("相片同步監聽發生錯誤", err);
@@ -4185,13 +4351,14 @@
         }
         state = normalizeData(state);
         try {
-          const rawPhotos = localStorage.getItem(STORAGE_KEY + "-photos");
+          const rawPhotos = localStorage.getItem(LEGACY_PHOTOS_KEY);
           if (rawPhotos) state.photos = asArray(JSON.parse(rawPhotos));
         } catch (e) {}
         localBaseline = clone(state);
         renderData(true);
         renderPhotos();
         updateSyncBadge();
+        photoCacheReady = loadCachedPhotos();
         tryConnect();
       }
 
@@ -6024,6 +6191,7 @@
       let currentPhotoPage = 1;
       const PHOTOS_PER_PAGE = 15; // 每一頁顯示 15 張 (3 排)
       const MAX_PHOTOS = 300; // 最多可儲存 300 張照片
+      const PHOTO_BATCH = 3; // 每次從雲端讀幾張照片
       let currentLightboxIndex = -1;
       let currentLightboxId = null; // 用照片 id 記住正在看哪一張，對方新增照片時才不會跑掉
       let lbEditing = false;
@@ -6048,6 +6216,11 @@
         const container = document.getElementById("galleryContainer");
         container.innerHTML = "";
 
+        if (state.photos.length === 0 && !cloudPhotosLoaded) {
+          container.innerHTML =
+            '<div class="photo-empty">照片還在從雲端載入，請稍等一下…</div>';
+          return;
+        }
         if (state.photos.length === 0) {
           container.innerHTML =
             '<div class="photo-empty">還沒有上傳相片，點下方按鈕和寶貝一起建立甜蜜相簿吧 🖼️</div>';
@@ -6087,7 +6260,10 @@
         }
         pagHtml += `</div>`;
 
-        wrap.innerHTML = gridHtml + pagHtml;
+        const loadingHtml = cloudPhotosLoaded || savedPhotos.size
+          ? ""
+          : '<div class="photo-empty">其他照片載入中…</div>';
+        wrap.innerHTML = gridHtml + loadingHtml + pagHtml;
         container.appendChild(wrap);
       }
 
