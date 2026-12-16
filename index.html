@@ -4231,8 +4231,9 @@
         if (!lbEditing) renderPhotos();
       }
 
-      // 分批讀取：讀到幾張就先顯示幾張，不用等全部下載完
-      async function readPhotosInBatches() {
+      // 全部讀完才一次顯示，過程中不重畫畫面。
+      // 下載時仍分小批，手機網路慢時比較不會中斷
+      async function readAllPhotos() {
         const startedAt = Date.now();
         const loaded = [];
         let last = null;
@@ -4244,22 +4245,23 @@
           if (snap.empty) break;
           snap.docs.forEach((d) => loaded.push({ id: d.id, ...d.data() }));
           last = snap.docs[snap.docs.length - 1];
-          setPhotos([...state.photos, ...loaded]);
           if (snap.docs.length < PHOTO_BATCH) break;
         }
         if (loaded.length) {
-          // 全部讀完，拿掉雲端已經沒有的照片；載入途中自己新增的要留著
+          // 以雲端為準；載入途中自己新增的照片要留著
           const ids = new Set(loaded.map((p) => p.id));
-          setPhotos(
-            state.photos.filter((p) => ids.has(p.id) || num(p.order) >= startedAt),
+          const added = state.photos.filter(
+            (p) => num(p.order) >= startedAt && !ids.has(p.id),
           );
+          cloudPhotosLoaded = true;
+          setPhotos([...added, ...loaded]);
         }
         return loaded.length;
       }
 
       async function loadPhotosFromCloud() {
         if (!db) return;
-        if (await readPhotosInBatches()) {
+        if (await readAllPhotos()) {
           await flushUnsyncedPhotos();
           persistPhotosLocally();
           return;
@@ -6212,8 +6214,22 @@
       }
       let commentEditingIds = new Set();
 
+      let shownGallery = null; // 目前畫面上的相簿內容
+
       function renderPhotos() {
         const container = document.getElementById("galleryContainer");
+        // 這一頁的照片沒有變就不重畫，避免手機卡頓和閃爍
+        const from = (Math.max(1, currentPhotoPage) - 1) * PHOTOS_PER_PAGE;
+        const gallery = JSON.stringify([
+          currentPhotoPage,
+          state.photos.length,
+          cloudPhotosLoaded || savedPhotos.size > 0,
+          state.photos
+            .slice(from, from + PHOTOS_PER_PAGE)
+            .map((p) => [p.id, (p.data || "").length]),
+        ]);
+        if (gallery === shownGallery) return;
+        shownGallery = gallery;
         container.innerHTML = "";
 
         if (state.photos.length === 0 && !cloudPhotosLoaded) {
@@ -6285,7 +6301,9 @@
       function renderLightboxPhoto() {
         const photo = state.photos[currentLightboxIndex];
         if (!photo) return;
-        document.getElementById("lbImg").src = safeImgSrc(photo.data);
+        const lbImg = document.getElementById("lbImg");
+        const src = safeImgSrc(photo.data);
+        if (lbImg.getAttribute("src") !== src) lbImg.src = src;
         const overlay = document.getElementById("lbCapOverlay");
         const edit = document.getElementById("lbCapEdit");
         const btn = document.getElementById("lbCapBtn");
