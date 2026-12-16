@@ -2579,11 +2579,103 @@
         opacity: 1;
         transform: translateX(-50%) translateY(0);
       }
+
+      /* ===== 登入畫面 ===== */
+      .login-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 4000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: linear-gradient(180deg, #ffe9ee 0%, #e2f6f2 100%);
+      }
+      .login-screen.show {
+        display: flex;
+      }
+      .login-card {
+        background: var(--paper);
+        border: 2px solid var(--line);
+        border-radius: 24px;
+        padding: 36px 26px;
+        width: 100%;
+        max-width: 380px;
+        text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .login-card .login-emoji {
+        font-size: 48px;
+      }
+      .login-card h2 {
+        margin: 8px 0;
+        font-size: 24px;
+      }
+      .login-card p {
+        margin: 0 0 18px;
+        font-size: 14px;
+        line-height: 1.7;
+        color: #7a6a62;
+        overflow-wrap: anywhere;
+      }
+      .login-btn {
+        border: none;
+        border-radius: 12px;
+        padding: 13px 22px;
+        width: 100%;
+        background: var(--ink);
+        color: #fff;
+        font-family: "Nunito", sans-serif;
+        font-weight: 800;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .login-btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .login-card .login-msg {
+        margin: 14px 0 0;
+        font-size: 13px;
+        font-weight: 700;
+        color: #d64566;
+      }
+      .login-card .login-msg:empty {
+        display: none;
+      }
+      .account-row {
+        margin-top: 14px;
+        font-size: 12.5px;
+        color: #9a8a80;
+        overflow-wrap: anywhere;
+      }
+      .account-row button {
+        border: none;
+        background: none;
+        color: #c0504d;
+        font-family: inherit;
+        font-weight: 700;
+        font-size: 12.5px;
+        cursor: pointer;
+        text-decoration: underline;
+      }
     </style>
   </head>
   <body>
     <div class="sync-badge" id="syncBadge">⏳ 連線中…</div>
     <div class="app-toast" id="appToast"></div>
+
+    <div class="login-screen" id="loginScreen">
+      <div class="login-card">
+        <div class="login-emoji">💌</div>
+        <h2 id="loginTitle">我們的積分樂園</h2>
+        <p id="loginText"></p>
+        <button class="login-btn" id="loginBtn" onclick="loginWithGoogle()">
+          用 Google 登入
+        </button>
+        <p class="login-msg" id="loginMsg" role="alert"></p>
+      </div>
+    </div>
 
     <div class="redeem-popup" id="redeemPopup">
       <div class="redeem-popup-inner">
@@ -2796,6 +2888,10 @@
           <button class="primary" onclick="exportBackup(false)">匯出資料（不含照片）</button>
           <button onclick="exportBackup(true)">匯出完整備份（含照片）</button>
         </div>
+        <div class="account-row" id="accountRow" hidden>
+          目前登入：<span id="accountEmail"></span>
+          <button onclick="logout()">登出</button>
+        </div>
       </section>
 
     <footer>made with 💌 for the two of you</footer>
@@ -2943,6 +3039,8 @@
         fsOrderBy = null,
         fsLimit = null,
         fsRunTransaction = null;
+      let auth = null,
+        authApi = null;
       async function initFirebase() {
         if (db) return true;
         try {
@@ -2965,7 +3063,12 @@
           } = await import(
             "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js"
           );
+          const authModule = await import(
+            "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js"
+          );
           const firebaseApp = initializeApp(firebaseConfig);
+          authApi = authModule;
+          auth = authModule.getAuth(firebaseApp);
           db = getFirestore(firebaseApp);
           fsDoc = doc;
           fsGetDoc = getDoc;
@@ -3338,6 +3441,7 @@
             },
             (err) => {
               console.error("即時同步監聽發生錯誤", err);
+              if (err && err.code === "permission-denied") denyAccess();
             },
           );
         } catch (e) {
@@ -3373,6 +3477,7 @@
           connectFailed = false;
         } catch (e) {
           console.error("讀取雲端資料失敗", e);
+          if (e && e.code === "permission-denied") denyAccess();
           return false;
         }
         rebuildFromCloud();
@@ -3387,11 +3492,158 @@
         return true;
       }
 
+      /* ---------- 登入：登入之後才會連雲端 ----------
+         真正擋人的是 Firestore 規則；這裡只負責登入畫面，所以不用把帳號寫在程式裡 */
+      let currentUser = null;
+      let accessDenied = false; // 已登入，但這個帳號不在允許名單
+      let authWatching = false;
+      let loginBusy = false;
+      let loggingOut = false;
+
+      function watchAuth() {
+        if (authWatching) return;
+        authWatching = true;
+        authApi.onAuthStateChanged(auth, (user) => {
+          if (loggingOut) return; // logout() 會自己清資料並重新整理
+          currentUser = user;
+          if (!user) {
+            // 在別的分頁登出：重新整理，停掉這一頁的同步
+            if (cloudMode) location.reload();
+            else showLogin();
+            return;
+          }
+          enterApp();
+        });
+      }
+      function enterApp() {
+        if (accessDenied && cloudMode) {
+          // 用到一半被取消權限：同步監聽已經停了，重新整理才能恢復
+          location.reload();
+          return;
+        }
+        accessDenied = false;
+        setLoginVisible(false);
+        document.getElementById("accountEmail").textContent =
+          currentUser.email || "";
+        document.getElementById("accountRow").hidden = false;
+        updateSyncBadge();
+        tryConnect();
+      }
+      function denyAccess() {
+        accessDenied = true;
+        showLogin();
+      }
+      function setLoginVisible(visible) {
+        document.getElementById("loginScreen").classList.toggle("show", visible);
+        // 登入畫面出現時，後面的內容不能操作
+        document.querySelectorAll(".app-page, .bottom-nav").forEach((el) => {
+          el.inert = visible;
+        });
+        document.body.style.overflow = visible ? "hidden" : "";
+      }
+      function showLogin() {
+        closeLightbox();
+        closePopup();
+        document.getElementById("loginTitle").textContent = accessDenied
+          ? "這個帳號沒有權限"
+          : "我們的積分樂園";
+        document.getElementById("loginText").textContent = accessDenied
+          ? `目前登入的是 ${(currentUser && currentUser.email) || "這個帳號"}，請改用有權限的 Google 帳號。`
+          : "這裡是兩個人的小天地，請先登入 💕";
+        document.getElementById("loginBtn").textContent = accessDenied
+          ? "換一個 Google 帳號"
+          : "用 Google 登入";
+        // Google 不允許在 LINE、FB、IG 的內建瀏覽器裡登入
+        document.getElementById("loginMsg").textContent =
+          /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)
+            ? "這裡是 App 內建的瀏覽器，Google 不允許登入。請改用 Safari 或 Chrome 開啟這個網頁。"
+            : "";
+        setLoginVisible(true);
+        updateSyncBadge();
+      }
+
+      const LOGIN_ERRORS = {
+        "auth/popup-blocked": "登入視窗被瀏覽器擋住了，請允許彈出視窗後再按一次",
+        "auth/unauthorized-domain": "這個網址還沒加入 Firebase 的授權網域",
+        "auth/operation-not-allowed": "Firebase 還沒有啟用 Google 登入",
+        "auth/network-request-failed": "網路不穩，請再試一次",
+      };
+      async function loginWithGoogle() {
+        if (!auth || loginBusy) return;
+        loginBusy = true;
+        const btn = document.getElementById("loginBtn");
+        const msg = document.getElementById("loginMsg");
+        btn.disabled = true;
+        msg.textContent = "";
+        try {
+          const provider = new authApi.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
+          const result = await authApi.signInWithPopup(auth, provider);
+          // 重新登入同一個帳號時 onAuthStateChanged 不會再觸發，所以這裡也要進入一次
+          currentUser = result.user;
+          enterApp();
+        } catch (e) {
+          const code = (e && e.code) || "";
+          if (
+            code !== "auth/popup-closed-by-user" &&
+            code !== "auth/cancelled-popup-request"
+          ) {
+            console.error("登入失敗", e);
+            msg.textContent = LOGIN_ERRORS[code] || `登入失敗，請再試一次（${code || "未知錯誤"}）`;
+          }
+        } finally {
+          loginBusy = false;
+          btn.disabled = false;
+        }
+      }
+
+      async function logout() {
+        const unsynced =
+          pendingOps.length || unsyncedPhotos.size || unsyncedPhotoDeletes.size;
+        if (
+          !confirm(
+            unsynced
+              ? "還有資料沒同步到雲端，現在登出會遺失這些變更，確定要登出嗎？"
+              : "確定要登出嗎？",
+          )
+        )
+          return;
+        loggingOut = true;
+        try {
+          await authApi.signOut(auth);
+        } catch (e) {
+          loggingOut = false;
+          console.error("登出失敗", e);
+          showToast("登出失敗，請再試一次");
+          return;
+        }
+        // 雲端已經有完整資料時，清掉留在這支手機上的副本
+        if (cloudMode) {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(STORAGE_KEY + "-photos");
+          } catch (e) {}
+        }
+        location.reload();
+      }
+      window.loginWithGoogle = loginWithGoogle;
+      window.logout = logout;
+
       async function tryConnect() {
-        if (cloudMode || connecting) return;
+        if (cloudMode || connecting || accessDenied) return;
         connecting = true;
-        const ok = await connectCloud();
+        let ok = await initFirebase();
+        if (ok) {
+          watchAuth();
+          if (!currentUser) {
+            // 等登入完成後，enterApp 會再呼叫一次
+            connecting = false;
+            return;
+          }
+          ok = await connectCloud();
+        }
         connecting = false;
+        if (accessDenied) return;
         if (ok) {
           resolveReady();
           updateSyncBadge();
@@ -3422,7 +3674,10 @@
         const el = document.getElementById("syncBadge");
         if (!el) return;
         let text, cls;
-        if (!cloudMode) {
+        if (document.getElementById("loginScreen").classList.contains("show")) {
+          text = "🔒 請先登入";
+          cls = "warn";
+        } else if (!cloudMode) {
           if (pendingOps.length)
             text = `⚠️ 尚未連上雲端，${pendingOps.length} 筆變更等待上傳`;
           else text = connectFailed ? "⚠️ 連不上雲端，重新連線中…" : "⏳ 連線中…";
