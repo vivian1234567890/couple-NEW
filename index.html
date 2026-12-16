@@ -956,6 +956,49 @@
         font-size: 12px;
         margin-top: 50px;
       }
+      .backup-box {
+        max-width: 520px;
+        width: calc(100% - 32px);
+        box-sizing: border-box;
+        margin: 40px auto 0;
+        padding: 18px 20px;
+        background: #fff;
+        border: 1.5px dashed #e6d6c8;
+        border-radius: 16px;
+        text-align: center;
+      }
+      .backup-box h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        color: var(--ink);
+      }
+      .backup-box p {
+        margin: 0 0 12px;
+        font-size: 12.5px;
+        color: #9a8a80;
+        line-height: 1.6;
+      }
+      .backup-btns {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .backup-btns button {
+        border: none;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        background: #f3ebe4;
+        color: var(--ink);
+        font-family: inherit;
+      }
+      .backup-btns button.primary {
+        background: var(--ink);
+        color: #fff;
+      }
 
       /* 燈箱樣式 (Lightbox) */
       .lightbox {
@@ -2220,6 +2263,12 @@
       .g2-fill.girl {
         background: var(--girl);
       }
+      .g2-stamps-more {
+        font-size: 12px;
+        color: #9a8a80;
+        text-align: center;
+        margin: -4px 0 8px;
+      }
       .g2-stamps {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(30px, 40px));
@@ -2579,6 +2628,7 @@
         <textarea
           class="lb-caption-edit"
           id="lbCapEdit"
+          maxlength="200"
           rows="3"
           placeholder="在照片上寫下這句話..."
         ></textarea>
@@ -2657,6 +2707,7 @@
               <input
                 type="text"
                 id="praiseInputByGirl"
+                maxlength="200"
                 placeholder="今天他..."
               />
               <button onclick="addPraise('byGirl')">送出</button>
@@ -2670,6 +2721,7 @@
               <input
                 type="text"
                 id="praiseInputByBoy"
+                maxlength="200"
                 placeholder="今天她..."
               />
               <button onclick="addPraise('byBoy')">送出</button>
@@ -2692,6 +2744,7 @@
                 <input
                   class="mvp-name-input mvp-boy-name"
                   id="mvpNameBoy"
+                  maxlength="20"
                   placeholder="男生"
                 />
                 <span class="mvp-count-hint" id="mvpCountBoy">0次稱讚</span>
@@ -2701,6 +2754,7 @@
                 <input
                   class="mvp-name-input mvp-girl-name"
                   id="mvpNameGirl"
+                  maxlength="20"
                   placeholder="女生"
                 />
                 <span class="mvp-count-hint" id="mvpCountGirl">0次稱讚</span>
@@ -2731,6 +2785,18 @@
         </div>
       </section>
     </div>
+
+      <section class="backup-box" id="backup-section">
+        <h3>📥 匯出備份</h3>
+        <p>
+          把目前所有資料下載成一個 JSON 檔存起來，萬一資料出問題還有備份。<br />
+          「含照片」的檔案會比較大，建議偶爾備份一次就好。
+        </p>
+        <div class="backup-btns">
+          <button class="primary" onclick="exportBackup(false)">匯出資料（不含照片）</button>
+          <button onclick="exportBackup(true)">匯出完整備份（含照片）</button>
+        </div>
+      </section>
 
     <footer>made with 💌 for the two of you</footer>
     </div>
@@ -2977,17 +3043,54 @@
       function clone(o) {
         return JSON.parse(JSON.stringify(o));
       }
+      // 把文字轉成可以安全放進 HTML（內文或屬性）的字串，連引號一起跳脫
       function escapeHtml(s) {
-        const d = document.createElement("div");
-        d.textContent = s;
-        return d.innerHTML;
+        if (s === undefined || s === null) return "";
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      // 放進 onclick="fn(...)" 的參數：先轉成 JS 字串，再做 HTML 跳脫
+      function jsArg(v) {
+        return escapeHtml(JSON.stringify(String(v ?? "")));
+      }
+      // 只接受 data:image/... 的照片內容，避免被塞入其他東西
+      function safeImgSrc(src) {
+        return typeof src === "string" && /^data:image\/[a-z+.-]+;base64,/i.test(src)
+          ? src
+          : "";
+      }
+      const num = (v) => Number(v) || 0;
+      const asArray = (v) => (Array.isArray(v) ? v : []);
+
+      // 輸入長度上限（只限制新輸入的內容，舊資料照常保留）
+      const MAX_TEXT = 200; // 稱讚、目標、願望名稱、留言、照片文字
+      const MAX_RULE = 1000; // 集點規則
+      const MAX_NAME = 20; // MVP 名字
+      const MAX_ITEM_COST = 9999; // 願望最多需要幾大點
+      const MAX_GOAL_TARGET = 100; // 目標最多幾次
+      const MAX_SAVING = 10000000; // 單筆存錢上限
+      const MAX_STAMPS_SHOWN = 200; // 集點卡最多畫幾格，避免畫面卡住
+      // Firestore 單一文件上限 1 MiB，保留一點空間給其他欄位
+      const MAX_DOC_BYTES = 950000;
+      const MAX_PHOTO_BYTES = 1000000;
+      const byteSize = (str) => new TextEncoder().encode(str).length;
+      function clip(text, max) {
+        const chars = Array.from(text);
+        if (chars.length <= max) return text;
+        showToast(`文字太長了，只保留前 ${max} 個字`);
+        return chars.slice(0, max).join("");
       }
 
       // 補齊缺少的欄位（相容舊版資料）
       function normalizeData(s) {
+        if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
         if (!s.items) s.items = clone(DEFAULT_STATE.items);
-        if (!s.items.male) s.items.male = [];
-        if (!s.items.female) s.items.female = [];
+        if (!Array.isArray(s.items.male)) s.items.male = [];
+        if (!Array.isArray(s.items.female)) s.items.female = [];
         if (!s.points) s.points = {};
         ["male", "female"].forEach((k) => {
           if (!s.points[k]) s.points[k] = { small: 0, big: 0 };
@@ -2995,6 +3098,9 @@
           s.points[k].big = Number(s.points[k].big) || 0;
           if (!s.points[k].today || typeof s.points[k].today !== "object")
             s.points[k].today = { date: "", count: 0 };
+          // 雲端資料可能被竄改，一律轉成正確型別，避免把文字當成 HTML 顯示
+          s.points[k].today.date = String(s.points[k].today.date || "");
+          s.points[k].today.count = Math.max(0, Number(s.points[k].today.count) || 0);
         });
         if (!s.mvp) s.mvp = { month: currentMonthKey() };
         if (s.mvp.boyName === undefined) s.mvp.boyName = s.mvp.name || "";
@@ -3004,19 +3110,20 @@
         if (!s.mvp.month) s.mvp.month = currentMonthKey();
         if (!s.praise || Array.isArray(s.praise))
           s.praise = { forBoy: [], forGirl: [] };
-        if (!s.praise.forBoy) s.praise.forBoy = [];
-        if (!s.praise.forGirl) s.praise.forGirl = [];
-        if (!s.photos) s.photos = [];
+        if (!Array.isArray(s.praise.forBoy)) s.praise.forBoy = [];
+        if (!Array.isArray(s.praise.forGirl)) s.praise.forGirl = [];
+        if (!Array.isArray(s.photos)) s.photos = [];
         if (s.ruleTextMale === undefined || s.ruleTextMale === null)
           s.ruleTextMale = DEFAULT_RULE_MALE;
         if (s.ruleTextFemale === undefined || s.ruleTextFemale === null)
           s.ruleTextFemale = DEFAULT_RULE_FEMALE;
         if (!s.redeemed) s.redeemed = { male: [], female: [] };
-        if (!s.redeemed.male) s.redeemed.male = [];
-        if (!s.redeemed.female) s.redeemed.female = [];
+        if (!Array.isArray(s.redeemed.male)) s.redeemed.male = [];
+        if (!Array.isArray(s.redeemed.female)) s.redeemed.female = [];
         if (!s.mood) s.mood = { posts: [] };
-        if (!s.mood.posts) s.mood.posts = [];
+        if (!Array.isArray(s.mood.posts)) s.mood.posts = [];
         s.mood.posts.forEach((p) => {
+          if (!p || typeof p !== "object") return;
           if (p.comment === undefined) p.comment = "";
           if (p.commentEmoji === undefined) p.commentEmoji = "";
         });
@@ -3034,14 +3141,14 @@
         if (s.goals.girl.text === undefined) s.goals.girl.text = "";
         if (!s.goals.month) s.goals.month = currentMonthKey();
         if (!s.promises) s.promises = { pending: [], completed: [] };
-        if (!s.promises.pending) s.promises.pending = [];
-        if (!s.promises.completed) s.promises.completed = [];
+        if (!Array.isArray(s.promises.pending)) s.promises.pending = [];
+        if (!Array.isArray(s.promises.completed)) s.promises.completed = [];
         if (!s.savings)
           s.savings = { male: { entries: [] }, female: { entries: [] } };
         if (!s.savings.male) s.savings.male = { entries: [] };
         if (!s.savings.female) s.savings.female = { entries: [] };
-        if (!s.savings.male.entries) s.savings.male.entries = [];
-        if (!s.savings.female.entries) s.savings.female.entries = [];
+        if (!Array.isArray(s.savings.male.entries)) s.savings.male.entries = [];
+        if (!Array.isArray(s.savings.female.entries)) s.savings.female.entries = [];
         if (!s.moodCheckin || typeof s.moodCheckin !== "object") s.moodCheckin = {};
         if (!s.sweet || typeof s.sweet !== "object") s.sweet = {};
         if (!Array.isArray(s.sweetLog)) s.sweetLog = [];
@@ -3082,14 +3189,17 @@
         delete c.syncAt;
         return c;
       }
+      // 雲端資料壞掉時直接丟出錯誤，絕對不要用預設值，否則下一次存檔會把全部資料蓋掉
       function parseCloud(d) {
         let s;
         try {
           s = JSON.parse(d.data);
         } catch (e) {
           console.error("雲端資料解析失敗", e);
-          s = clone(DEFAULT_STATE);
+          throw new Error("CLOUD_DATA_CORRUPT");
         }
+        if (!s || typeof s !== "object" || Array.isArray(s))
+          throw new Error("CLOUD_DATA_CORRUPT");
         delete s.photos;
         delete s.syncAt;
         return normalizeData(s);
@@ -3137,14 +3247,27 @@
                 result = { base, ops, rev: prevRev, rejected: false };
                 return;
               }
+              const before = JSON.stringify(base);
               if (op.mutate(base) === false) {
                 result = { base, ops, rev: prevRev, rejected: true };
+                return;
+              }
+              const dataStr = JSON.stringify(base);
+              // 超過 Firestore 單一文件上限就不要寫（寫了也會失敗），而且資料變大才擋，刪除永遠可以
+              if (byteSize(dataStr) > MAX_DOC_BYTES && dataStr.length > before.length) {
+                result = {
+                  base: JSON.parse(before),
+                  ops,
+                  rev: prevRev,
+                  rejected: true,
+                  tooBig: true,
+                };
                 return;
               }
               const rev = Math.max(prevRev, cloudRev) + 1;
               const newOps = ops.concat(op.id).slice(-MAX_OP_HISTORY);
               tx.set(mainRef(), {
-                data: JSON.stringify(base),
+                data: dataStr,
                 updatedAt: Date.now(),
                 rev,
                 ops: newOps,
@@ -3158,7 +3281,9 @@
             }
             removeOp(op);
             rebuildFromCloud();
-            if (result && result.rejected && op.onReject) op.onReject();
+            if (result && result.tooBig)
+              showToast("⚠️ 雲端空間快滿了，這次新增沒有存進去。請先刪掉一些舊的稱讚或紀錄（可以先匯出備份）");
+            else if (result && result.rejected && op.onReject) op.onReject();
             return;
           } catch (e) {
             console.error(`雲端寫入失敗（第 ${attempt + 1} 次）`, e);
@@ -3197,13 +3322,17 @@
             (snap) => {
               if (!snap.exists()) return;
               const d = snap.data();
-              if (typeof d.rev === "number") {
-                if (d.rev < cloudRev) return; // 比手上的還舊，略過
-                cloudRev = d.rev;
-              } else {
-                cloudRev = -1; // 舊版網頁寫入的資料（沒有版本號），直接採用
+              if (typeof d.rev === "number" && d.rev < cloudRev) return; // 比手上的還舊，略過
+              let parsed;
+              try {
+                parsed = parseCloud(d);
+              } catch (e) {
+                showToast("⚠️ 雲端資料讀取異常，這次更新先略過（資料沒有被改動）");
+                return;
               }
-              cloudData = parseCloud(d);
+              // 舊版網頁寫入的資料沒有版本號，直接採用
+              cloudRev = typeof d.rev === "number" ? d.rev : -1;
+              cloudData = parsed;
               appliedOpIds = new Set(Array.isArray(d.ops) ? d.ops : []);
               rebuildFromCloud();
             },
@@ -3272,7 +3401,14 @@
           setTimeout(tryConnect, 8000);
         }
       }
-      window.addEventListener("online", tryConnect);
+      window.addEventListener("online", () => {
+        tryConnect();
+        if (cloudMode && (unsyncedPhotos.size || unsyncedPhotoDeletes.size))
+          flushUnsyncedPhotos().then(() => {
+            persistPhotosLocally();
+            renderPhotos();
+          });
+      });
 
       // 還有沒送完的資料就關網頁時，提醒一下
       window.addEventListener("beforeunload", (e) => {
@@ -3436,9 +3572,16 @@
         }
       }
 
+      // 還沒連上雲端時做的照片變更，先記下來，連上後再補送（不會被雲端清單蓋掉）
+      const unsyncedPhotos = new Map(); // id -> photo（新增或改文字）
+      const unsyncedPhotoDeletes = new Set(); // 要刪除的照片 id
+
       async function savePhotoDoc(photo) {
         persistPhotosLocally();
-        if (!db) return;
+        if (!db || !cloudMode) {
+          unsyncedPhotos.set(photo.id, photo);
+          return;
+        }
         const payload = {
           data: photo.data,
           cap: photo.cap || "",
@@ -3452,23 +3595,36 @@
             await fsSetDoc(photoDocRef(photo.id), payload);
           } catch (e2) {
             console.error("這張相片同步失敗（已重試一次）", e2);
+            unsyncedPhotos.set(photo.id, photo);
+            showToast("⚠️ 這張照片還沒存到雲端（可能網路不穩），下次連線時會再試一次");
           }
         }
       }
 
       async function deletePhotoDoc(photoId) {
         persistPhotosLocally();
-        if (!db || !photoId) return;
+        if (!photoId) return;
+        unsyncedPhotos.delete(photoId);
+        if (!db || !cloudMode) {
+          unsyncedPhotoDeletes.add(photoId);
+          return;
+        }
         try {
           await fsDeleteDoc(photoDocRef(photoId));
         } catch (e) {
           console.error("雲端刪除相片失敗", e);
+          unsyncedPhotoDeletes.add(photoId);
+          showToast("⚠️ 雲端刪除照片失敗，下次連線時會再試一次");
         }
       }
 
       async function updatePhotoCaptionDoc(photo) {
         persistPhotosLocally();
-        if (!db || !photo.id) return;
+        if (!photo.id) return;
+        if (!db || !cloudMode) {
+          unsyncedPhotos.set(photo.id, photo);
+          return;
+        }
         try {
           await fsSetDoc(
             photoDocRef(photo.id),
@@ -3477,6 +3633,8 @@
           );
         } catch (e) {
           console.error("相片文字同步失敗", e);
+          unsyncedPhotos.set(photo.id, photo);
+          showToast("⚠️ 照片文字還沒存到雲端，下次連線時會再試一次");
         }
       }
 
@@ -3551,8 +3709,15 @@
           const snap = await fsGetDocs(q);
           if (!snap.empty) {
             state.photos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            await flushUnsyncedPhotos();
             persistPhotosLocally();
             return;
+          }
+          if (unsyncedPhotos.size || unsyncedPhotoDeletes.size) {
+            // 雲端沒有照片：先把離線時的變更補上去，再走舊版搬移流程
+            const local = state.photos;
+            await flushUnsyncedPhotos();
+            state.photos = local.filter((p) => !unsyncedPhotoDeletes.has(p.id));
           }
           const legacy = await loadLegacyChunkedPhotos();
           const source = legacy.length > state.photos.length ? legacy : state.photos;
@@ -3564,6 +3729,36 @@
         } catch (e) {
           console.error("雲端相片讀取失敗，繼續使用本機資料", e);
         }
+      }
+
+      // 把還沒連線時做的照片變更送上雲端，並合併進目前的照片清單
+      async function flushUnsyncedPhotos() {
+        for (const id of [...unsyncedPhotoDeletes]) {
+          try {
+            await fsDeleteDoc(photoDocRef(id));
+            unsyncedPhotoDeletes.delete(id);
+          } catch (e) {
+            console.error("補刪照片失敗", e);
+          }
+        }
+        state.photos = state.photos.filter((p) => !unsyncedPhotoDeletes.has(p.id));
+        for (const [id, photo] of [...unsyncedPhotos]) {
+          try {
+            await fsSetDoc(photoDocRef(id), {
+              data: photo.data,
+              cap: photo.cap || "",
+              order: photo.order,
+              updatedAt: Date.now(),
+            });
+            unsyncedPhotos.delete(id);
+          } catch (e) {
+            console.error("補傳照片失敗", e);
+          }
+          const i = state.photos.findIndex((p) => p.id === id);
+          if (i === -1) state.photos.push(photo);
+          else state.photos[i] = { ...state.photos[i], cap: photo.cap || "" };
+        }
+        state.photos.sort((a, b) => num(b.order) - num(a.order));
       }
 
       function listenForPhotoUpdates() {
@@ -3578,7 +3773,14 @@
             q,
             (snap) => {
               state.photos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+              // 還沒成功上傳的照片繼續顯示，不要被雲端清單蓋掉
+              unsyncedPhotos.forEach((photo, id) => {
+                if (!state.photos.some((p) => p.id === id)) state.photos.push(photo);
+              });
+              state.photos = state.photos.filter((p) => !unsyncedPhotoDeletes.has(p.id));
+              state.photos.sort((a, b) => num(b.order) - num(a.order));
               persistPhotosLocally();
+              syncLightboxIndex();
               if (!lbEditing) renderPhotos();
             },
             (err) => {
@@ -3597,10 +3799,10 @@
         } catch (e) {
           state = clone(DEFAULT_STATE);
         }
-        normalizeData(state);
+        state = normalizeData(state);
         try {
           const rawPhotos = localStorage.getItem(STORAGE_KEY + "-photos");
-          if (rawPhotos) state.photos = JSON.parse(rawPhotos);
+          if (rawPhotos) state.photos = asArray(JSON.parse(rawPhotos));
         } catch (e) {}
         localBaseline = clone(state);
         renderData(true);
@@ -3627,15 +3829,15 @@
         let rowsHtml =
           state.items[key]
             .map((item) => {
-              const can = big >= item.cost;
-              return `<div class="item-row" id="row-${item.id}">
-      <div class="item-emoji">${item.emoji}</div>
+              const can = big >= num(item.cost);
+              return `<div class="item-row" id="row-${escapeHtml(item.id)}">
+      <div class="item-emoji">${escapeHtml(item.emoji)}</div>
       <div class="item-info">
         <div class="item-name">${escapeHtml(item.name)}</div>
-        <div class="item-cost">需要 ${item.cost} 大點</div>
+        <div class="item-cost">需要 ${num(item.cost)} 大點</div>
       </div>
-      <button class="redeem-btn" ${can ? "" : "disabled"} onclick="redeem('${key}','${item.id}',event)">兌換</button>
-      <button class="del-x" title="移除" onclick="removeItem('${key}','${item.id}')">✕</button>
+      <button class="redeem-btn" ${can ? "" : "disabled"} onclick="redeem('${key}',${jsArg(item.id)},event)">兌換</button>
+      <button class="del-x" title="移除" onclick="removeItem('${key}',${jsArg(item.id)})">✕</button>
     </div>`;
             })
             .join("") ||
@@ -3677,8 +3879,8 @@
     ${rowsHtml}
     <div class="add-item-row">
       ${emojiOptions}
-      <input class="name-in" id="name-${key}" placeholder="想要的東西">
-      <input class="cost-in" id="cost-${key}" placeholder="點數" type="number" min="1">
+      <input class="name-in" id="name-${key}" placeholder="想要的東西" maxlength="${MAX_TEXT}">
+      <input class="cost-in" id="cost-${key}" placeholder="點數" type="number" min="1" max="${MAX_ITEM_COST}" step="1" inputmode="numeric">
       <button onclick="addItem('${key}')">加入</button>
     </div>`;
         return col;
@@ -3688,12 +3890,18 @@
         const em = document.getElementById(`emoji-${key}`);
         const nm = document.getElementById(`name-${key}`);
         const cs = document.getElementById(`cost-${key}`);
-        const name = nm.value.trim();
-        const cost = parseInt(cs.value, 10);
-        if (!name || !cost || cost <= 0) {
+        let name = nm.value.trim();
+        const cost = Number(cs.value);
+        if (!name) {
           nm.focus();
           return;
         }
+        if (!Number.isInteger(cost) || cost < 1 || cost > MAX_ITEM_COST) {
+          showToast(`點數請填 1 ～ ${MAX_ITEM_COST} 的整數`);
+          cs.focus();
+          return;
+        }
+        name = clip(name, MAX_TEXT);
         const item = { id: uid(), emoji: em.value.trim() || "🎁", name, cost };
         em.value = "🎁";
         nm.value = "";
@@ -3705,6 +3913,8 @@
       }
 
       function removeItem(key, id) {
+        const item = state.items[key].find((i) => i.id === id);
+        if (!confirm(`確定要從願望清單移除「${item ? item.name : "這個願望"}」嗎？`)) return;
         commit((s) => {
           s.items[key] = s.items[key].filter((i) => i.id !== id);
         });
@@ -3713,6 +3923,9 @@
       function redeem(key, id, evt) {
         const item = state.items[key].find((i) => i.id === id);
         if (!item) return;
+        if (state.points[key].big >= item.cost &&
+            !confirm(`確定要用 ${item.cost} 大點兌換「${item.name}」嗎？`))
+          return;
         const shake = () => {
           const row = document.getElementById(`row-${id}`);
           if (row) {
@@ -3881,15 +4094,15 @@
             .map(
               (r) => `
     <div class="redeemed-item">
-      <div class="item-emoji">${r.emoji}</div>
+      <div class="item-emoji">${escapeHtml(r.emoji)}</div>
       <div class="redeemed-item-body">
         <div class="redeemed-item-top">
-          <div class="redeemed-item-title">${escapeHtml(r.name)}（${r.cost} 大點）</div>
-          <div class="redeemed-item-date">🗓️ ${r.date}</div>
+          <div class="redeemed-item-title">${escapeHtml(r.name)}（${num(r.cost)} 大點）</div>
+          <div class="redeemed-item-date">🗓️ ${escapeHtml(r.date)}</div>
         </div>
         <div class="redeemed-item-msg">${escapeHtml(r.msg)}</div>
       </div>
-      <button class="del-x" title="刪除紀錄" onclick="removeRedeemed('${key}','${r.id}')">✕</button>
+      <button class="del-x" title="刪除紀錄" onclick="removeRedeemed('${key}',${jsArg(r.id)})">✕</button>
     </div>
   `,
             )
@@ -3905,6 +4118,7 @@
         return col;
       }
       function removeRedeemed(key, id) {
+        if (!confirm("確定要刪除這筆兌換紀錄嗎？（點數不會退回）")) return;
         commit((s) => {
           s.redeemed[key] = s.redeemed[key].filter((r) => r.id !== id);
         });
@@ -3943,7 +4157,7 @@
     <div class="rule-card-inline">
       <b>📜 集點規則</b>
       <div class="rule-display" id="ruleDisplay-${key}">${escapeHtml(currentRuleText)}</div>
-      <textarea class="rule-edit-area" id="ruleEditArea-${key}" rows="6"></textarea>
+      <textarea class="rule-edit-area" id="ruleEditArea-${key}" rows="6" maxlength="${MAX_RULE}"></textarea>
       <div class="rule-btns">
         <button class="rule-edit-btn" id="ruleEditBtn-${key}" onclick="toggleRuleEdit('${key}', true)">修改規則</button>
         <button class="rule-save-btn" id="ruleSaveBtn-${key}" onclick="saveRuleInline('${key}')">儲存</button>
@@ -3977,7 +4191,7 @@
         return todayKeyOf(new Date());
       }
       function todayCount(p) {
-        return p.today && p.today.date === todayKey() ? p.today.count : 0;
+        return p.today && p.today.date === todayKey() ? num(p.today.count) : 0;
       }
       // 過了午夜自動把「今天已集」歸零顯示
       let shownDay = todayKey();
@@ -4072,7 +4286,7 @@
       }
       function saveRuleInline(key) {
         const area = document.getElementById(`ruleEditArea-${key}`);
-        const text = area.value;
+        const text = clip(area.value, MAX_RULE);
         toggleRuleEdit(key, false);
         commit((s) => {
           if (key === "male") s.ruleTextMale = text;
@@ -4109,8 +4323,8 @@
       function praiseNoteHtml(p, stateKey) {
         return `<div class="praise-note">
       <div>${escapeHtml(p.text)}</div>
-      <span class="date">📅 ${p.date}</span>
-      <button class="del" onclick="deletePraise('${stateKey}','${p.id}')">✕</button>
+      <span class="date">📅 ${escapeHtml(p.date)}</span>
+      <button class="del" onclick="deletePraise('${stateKey}',${jsArg(p.id)})">✕</button>
     </div>`;
       }
 
@@ -4167,11 +4381,12 @@
         const inputId = isByGirl ? "praiseInputByGirl" : "praiseInputByBoy";
         const stateKey = isByGirl ? "forBoy" : "forGirl";
         const input = document.getElementById(inputId);
-        const text = input.value.trim();
+        let text = input.value.trim();
         if (!text) {
           input.focus();
           return;
         }
+        text = clip(text, MAX_TEXT);
         const entry = {
           id: uid(),
           ts: Date.now(),
@@ -4190,6 +4405,7 @@
         });
       }
       function deletePraise(stateKey, id) {
+        if (!confirm("確定要刪除這則稱讚嗎？")) return;
         commit((s) => {
           s.praise[stateKey] = s.praise[stateKey].filter((p) => p.id !== id);
         });
@@ -4233,7 +4449,7 @@
       }
       function flushMvp(field, el) {
         clearTimeout(mvpTimers[field]);
-        const val = el.value;
+        const val = Array.from(el.value).slice(0, MAX_NAME).join("");
         if ((state.mvp[field] || "") === val) return;
         commit((s) => {
           s.mvp[field] = val;
@@ -4320,7 +4536,7 @@
             const m = MOODS.find((x) => x.e === cur);
             return `<div class="checkin-col ${who}">
         <div class="checkin-who">${who === "boy" ? "👦 男生" : "👧 女生"}今天</div>
-        <div class="checkin-now">${cur || "❔"}</div>
+        <div class="checkin-now">${escapeHtml(cur) || "❔"}</div>
         <div class="checkin-label">${m ? m.t : "還沒打卡"}</div>
         <div class="emo-row">${MOODS.map(
           (x) =>
@@ -4349,7 +4565,10 @@
           const k = `${y}-${pad2(m)}-${pad2(d)}`;
           const c = state.moodCheckin[k] || {};
           const ph = '<i class="ph">·</i>';
-          const emo = c.boy || c.girl ? `${c.boy || ph}${c.girl || ph}` : "";
+          const emo =
+            c.boy || c.girl
+              ? `${c.boy ? escapeHtml(c.boy) : ph}${c.girl ? escapeHtml(c.girl) : ph}`
+              : "";
           cells += `<div class="cal-cell ${k === tk ? "today" : ""}"><span class="cal-d">${d}</span><span class="cal-e">${emo}</span></div>`;
         }
         box.innerHTML = `<div class="cal-card">
@@ -4423,7 +4642,7 @@
         const sum = (who) => {
           const c = day[who] || {};
           const parts = SWEETS.filter((x) => c[x.k]).map(
-            (x) => `${x.t} ${x.e} <b>×${c[x.k]}</b>`,
+            (x) => `${x.t} ${x.e} <b>×${num(c[x.k])}</b>`,
           );
           const to = who === "boy" ? "她" : "他";
           return parts.length
@@ -4620,16 +4839,19 @@
       // parts：[[誰, 次數], ...]，男生蓋 ⭐、女生蓋 🌸
       function stampGridHtml(target, parts) {
         const icon = { boy: "⭐", girl: "🌸" };
-        const done = parts.reduce((n, p) => n + p[1], 0);
-        const boxes = Math.max(target, done);
+        const done = parts.reduce((n, p) => n + num(p[1]), 0);
+        const boxes = Math.max(num(target), done);
+        // 舊資料如果次數很大，只畫前面幾格，避免手機卡住
+        const shown = Math.min(boxes, MAX_STAMPS_SHOWN);
         let html = "";
         let i = 0;
         parts.forEach(([who, n]) => {
-          for (let k = 0; k < n; k++, i++)
+          for (let k = 0; k < num(n) && i < shown; k++, i++)
             html += `<div class="g2-stamp on ${who}">${icon[who]}</div>`;
         });
-        for (; i < boxes; i++) html += `<div class="g2-stamp"><span class="n">${i + 1}</span></div>`;
-        return `<div class="g2-stamps">${html}</div>`;
+        for (; i < shown; i++) html += `<div class="g2-stamp"><span class="n">${i + 1}</span></div>`;
+        const more = boxes > shown ? `<div class="g2-stamps-more">…還有 ${boxes - shown} 格</div>` : "";
+        return `<div class="g2-stamps">${html}</div>${more}`;
       }
 
       function personalCardHtml(who, g, me) {
@@ -4641,9 +4863,9 @@
         let body;
         if (editing) {
           body = `<div class="g2-form">
-          <input id="goalText-${who}" placeholder="這個月的目標，例如：運動">
+          <input id="goalText-${who}" placeholder="這個月的目標，例如：運動" maxlength="${MAX_TEXT}">
           <div class="g2-form-row">
-            <input id="goalTarget-${who}" type="number" min="1" inputmode="numeric" placeholder="次數">
+            <input id="goalTarget-${who}" type="number" min="1" max="${MAX_GOAL_TARGET}" step="1" inputmode="numeric" placeholder="次數">
             <span>次</span>
             <button class="g2-save" onclick="saveGoal2('${who}')">儲存</button>
             ${g.text ? `<button class="g2-cancel" onclick="toggleGoal2Edit('${who}')">取消</button><button class="g2-clear" onclick="clearGoal2('${who}')">清除目標</button>` : ""}
@@ -4668,7 +4890,7 @@
             ? `<div class="g2-cheer-got">💪 收到${other}的加油 ×${g.cheers}</div>${msgs}`
             : `<div class="g2-cheer-got">💪 已經幫${pron}加油 ×${g.cheers}</div>
           <div class="g2-cheer-row">
-            <input id="cheerMsg-${who}" placeholder="寫一句打氣的話（可不填）">
+            <input id="cheerMsg-${who}" placeholder="寫一句打氣的話（可不填）" maxlength="${MAX_TEXT}">
             <button class="g2-cheer-btn" onclick="cheerGoal2('${who}', event)">💪 幫${pron}加油</button>
           </div>${msgs}`;
         return `<div class="g2-card ${who}">
@@ -4685,9 +4907,9 @@
         let body;
         if (editing) {
           body = `<div class="g2-form">
-          <input id="goalText-shared" placeholder="兩個人一起的目標，例如：一起走路">
+          <input id="goalText-shared" placeholder="兩個人一起的目標，例如：一起走路" maxlength="${MAX_TEXT}">
           <div class="g2-form-row">
-            <input id="goalTarget-shared" type="number" min="1" inputmode="numeric" placeholder="次數">
+            <input id="goalTarget-shared" type="number" min="1" max="${MAX_GOAL_TARGET}" step="1" inputmode="numeric" placeholder="次數">
             <span>次</span>
             <button class="g2-save" onclick="saveGoal2('shared')">儲存</button>
             ${g.text ? `<button class="g2-cancel" onclick="toggleGoal2Edit('shared')">取消</button><button class="g2-clear" onclick="clearGoal2('shared')">清除目標</button>` : ""}
@@ -4770,8 +4992,8 @@
                 return `<div class="g2-past-item"><b>${label}</b>：${escapeHtml(x.text)}<br>${goalDone(kind, x) ? "✅ 達成" : "⏳ 未達成"}　${n}${cheers}</div>`;
               })
               .join("");
-            html += `<details class="praise-month g2-past" data-mkey="${k}" ${openGoalMonths.has(k) ? "open" : ""}>
-          <summary>🎯 ${yy}年${parseInt(mm, 10)}月　${parts.map((x) => x[0] + " " + x[1]).join("　")}</summary>
+            html += `<details class="praise-month g2-past" data-mkey="${escapeHtml(k)}" ${openGoalMonths.has(k) ? "open" : ""}>
+          <summary>🎯 ${escapeHtml(yy)}年${num(parseInt(mm, 10))}月　${parts.map((x) => x[0] + " " + x[1]).join("　")}</summary>
           <div class="praise-month-body">${items}</div>
         </details>`;
           });
@@ -4811,14 +5033,15 @@
       function saveGoal2(kind) {
         const tEl = document.getElementById(`goalText-${kind}`);
         const nEl = document.getElementById(`goalTarget-${kind}`);
-        const text = tEl.value.trim();
-        const target = parseInt(nEl.value, 10);
+        let text = tEl.value.trim();
+        const target = Number(nEl.value);
         if (!text) {
           tEl.focus();
           return;
         }
-        if (!target || target < 1) {
-          showToast("請填目標次數（至少 1 次）");
+        text = clip(text, MAX_TEXT);
+        if (!Number.isInteger(target) || target < 1 || target > MAX_GOAL_TARGET) {
+          showToast(`目標次數請填 1 ～ ${MAX_GOAL_TARGET} 的整數`);
           nEl.focus();
           return;
         }
@@ -4877,7 +5100,7 @@
       function cheerGoal2(who, evt) {
         const mk = curMonthKey();
         const input = document.getElementById(`cheerMsg-${who}`);
-        const text = input ? input.value.trim() : "";
+        const text = clip(input ? input.value.trim() : "", MAX_TEXT);
         if (input) input.value = "";
         const msg = { id: uid(), text, ts: Date.now() };
         commit((s) => {
@@ -5052,30 +5275,30 @@
             const commentArea = showForm
               ? `
         <div class="promise-comment-form">
-          <select class="emoji-in" id="moodCommentEmoji-${p.id}">
+          <select class="emoji-in" id="moodCommentEmoji-${escapeHtml(p.id)}">
             ${MOOD_COMMENT_EMOJIS.map(
               (em) =>
                 `<option value="${em}" ${p.commentEmoji === em ? "selected" : ""}>${em}</option>`,
             ).join("")}
           </select>
-          <input type="text" id="moodCommentText-${p.id}" placeholder="給這則留言回應...">
-          <button onclick="saveMoodComment('${p.id}')">${p.comment ? "儲存" : "💬 新增留言"}</button>
+          <input type="text" id="moodCommentText-${escapeHtml(p.id)}" placeholder="給這則留言回應...">
+          <button onclick="saveMoodComment(${jsArg(p.id)})">${p.comment ? "儲存" : "💬 新增留言"}</button>
         </div>`
               : `
         <div class="promise-comment">
-          <span class="promise-comment-emoji">${p.commentEmoji || "❤️"}</span>
+          <span class="promise-comment-emoji">${escapeHtml(p.commentEmoji || "❤️")}</span>
           <span class="promise-comment-text">${escapeHtml(p.comment)}</span>
-          <button class="promise-comment-edit" title="編輯留言" onclick="toggleMoodCommentEdit('${p.id}')">✎</button>
+          <button class="promise-comment-edit" title="編輯留言" onclick="toggleMoodCommentEdit(${jsArg(p.id)})">✎</button>
         </div>`;
             return `
       <div class="promise-row completed">
         <div class="promise-icon">${p.author === "boy" ? "👦" : "👧"}</div>
         <div class="promise-info">
           <div class="promise-text">${escapeHtml(p.text)}</div>
-          <div class="promise-meta">${authorLabel(p.author)} · 📅 ${p.date}</div>
+          <div class="promise-meta">${authorLabel(p.author)} · 📅 ${escapeHtml(p.date)}</div>
           ${commentArea}
         </div>
-        <button class="del-x" title="刪除" onclick="deleteMoodPost('${p.id}')">✕</button>
+        <button class="del-x" title="刪除" onclick="deleteMoodPost(${jsArg(p.id)})">✕</button>
       </div>`;
           })
           .join("");
@@ -5160,14 +5383,14 @@
         container.innerHTML = list
           .map(
             (p) => `
-      <div class="promise-row" id="promise-${p.id}">
+      <div class="promise-row" id="promise-${escapeHtml(p.id)}">
         <div class="promise-icon">⭐</div>
         <div class="promise-info">
           <div class="promise-text">${escapeHtml(p.text)}</div>
-          <div class="promise-meta">📅 新增於 ${p.date}</div>
+          <div class="promise-meta">📅 新增於 ${escapeHtml(p.date)}</div>
         </div>
-        <button class="promise-done-btn" onclick="completePromise('${p.id}', event)">✓ 完成</button>
-        <button class="del-x" title="刪除" onclick="deletePromise('pending','${p.id}')">✕</button>
+        <button class="promise-done-btn" onclick="completePromise(${jsArg(p.id)}, event)">✓ 完成</button>
+        <button class="del-x" title="刪除" onclick="deletePromise('pending',${jsArg(p.id)})">✕</button>
       </div>`,
           )
           .join("");
@@ -5189,7 +5412,7 @@
             const commentArea = showForm
               ? `
         <div class="promise-comment-form">
-          <select class="emoji-in" id="commentEmoji-${p.id}">
+          <select class="emoji-in" id="commentEmoji-${escapeHtml(p.id)}">
             ${emojiChoices
               .map(
                 (em) =>
@@ -5197,24 +5420,24 @@
               )
               .join("")}
           </select>
-          <input type="text" id="commentText-${p.id}" placeholder="給這個約定留句話...">
-          <button onclick="savePromiseComment('${p.id}')">${p.comment ? "儲存" : "💬 新增留言"}</button>
+          <input type="text" id="commentText-${escapeHtml(p.id)}" placeholder="給這個約定留句話...">
+          <button onclick="savePromiseComment(${jsArg(p.id)})">${p.comment ? "儲存" : "💬 新增留言"}</button>
         </div>`
               : `
         <div class="promise-comment">
-          <span class="promise-comment-emoji">${p.emoji || "🎉"}</span>
+          <span class="promise-comment-emoji">${escapeHtml(p.emoji || "🎉")}</span>
           <span class="promise-comment-text">${escapeHtml(p.comment)}</span>
-          <button class="promise-comment-edit" title="編輯留言" onclick="toggleCommentEdit('${p.id}')">✎</button>
+          <button class="promise-comment-edit" title="編輯留言" onclick="toggleCommentEdit(${jsArg(p.id)})">✎</button>
         </div>`;
             return `
       <div class="promise-row completed">
         <div class="promise-icon">🏆</div>
         <div class="promise-info">
           <div class="promise-text">${escapeHtml(p.text)}</div>
-          <div class="promise-meta">🎉 完成於 ${p.completedDate}</div>
+          <div class="promise-meta">🎉 完成於 ${escapeHtml(p.completedDate)}</div>
           ${commentArea}
         </div>
-        <button class="del-x" title="刪除紀錄" onclick="deletePromise('completed','${p.id}')">✕</button>
+        <button class="del-x" title="刪除紀錄" onclick="deletePromise('completed',${jsArg(p.id)})">✕</button>
       </div>`;
           })
           .join("");
@@ -5308,26 +5531,28 @@
       }
 
       function savingsTotal(key) {
-        return state.savings[key].entries.reduce(
+        const t = state.savings[key].entries.reduce(
           (sum, e) => sum + (Number(e.amount) || 0),
           0,
         );
+        return Math.round(t * 100) / 100;
       }
 
       function buildSavingsCol(key, cls, label) {
         const col = document.createElement("div");
         col.className = `savings-col ${cls}`;
         const total = savingsTotal(key);
-        const today = new Date().toISOString().slice(0, 10);
+        // 用手機本地日期（toISOString 是 UTC，台灣早上 8 點前會變成前一天）
+        const today = todayKey();
         const entries = state.savings[key].entries;
         const entriesHtml =
           entries
             .map(
               (e) => `
       <div class="savings-entry ${Number(e.amount) < 0 ? "withdraw" : ""}">
-        <div class="savings-entry-date">🗓️ ${e.date}${Number(e.amount) < 0 ? "　💸 提領" : ""}</div>
+        <div class="savings-entry-date">🗓️ ${escapeHtml(e.date)}${Number(e.amount) < 0 ? "　💸 提領" : ""}</div>
         <div class="savings-entry-amount">${formatMoney(e.amount, true)}</div>
-        <button class="del-x" title="刪除" onclick="deleteSavings('${key}','${e.id}')">✕</button>
+        <button class="del-x" title="刪除" onclick="deleteSavings('${key}',${jsArg(e.id)})">✕</button>
       </div>`,
             )
             .join("") ||
@@ -5339,7 +5564,7 @@
     </div>
     <div class="savings-add-row">
       <input type="date" id="savingsDate-${key}" value="${today}">
-      <input type="number" id="savingsAmount-${key}" placeholder="金額" inputmode="decimal">
+      <input type="number" id="savingsAmount-${key}" placeholder="金額" inputmode="decimal" min="0" max="${MAX_SAVING}" step="any">
       <button onclick="addSavings('${key}', 1)">💰 存入</button>
       <button class="withdraw-btn" onclick="addSavings('${key}', -1)">💸 提領</button>
     </div>
@@ -5360,13 +5585,35 @@
         const dateEl = document.getElementById(`savingsDate-${key}`);
         const amountEl = document.getElementById(`savingsAmount-${key}`);
         const date = dateEl.value;
-        const raw = parseFloat(amountEl.value);
-        if (!date || !raw) {
+        const raw = Number(amountEl.value);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(new Date(date).getTime())) {
+          showToast("請選擇正確的日期");
+          dateEl.focus();
+          return;
+        }
+        if (!amountEl.value.trim() || !Number.isFinite(raw) || raw === 0) {
+          showToast("請填寫金額");
+          amountEl.focus();
+          return;
+        }
+        if (Math.abs(raw) > MAX_SAVING) {
+          showToast(`單筆金額最多 ${MAX_SAVING.toLocaleString()} 元`);
           amountEl.focus();
           return;
         }
         // 按「提領」一律記成負數；按「存入」就照填的數字（填負數也會記成提領）
-        const amount = dir === -1 ? -Math.abs(raw) : raw;
+        // 金額四捨五入到小數點後 2 位，避免浮點誤差
+        const rounded = Math.round(raw * 100) / 100;
+        if (rounded === 0) {
+          showToast("金額最少要 0.01 元");
+          amountEl.focus();
+          return;
+        }
+        const amount = dir === -1 ? -Math.abs(rounded) : rounded;
+        if (date > todayKey() && !confirm(`日期 ${date} 是未來的日子，確定要記錄嗎？`)) return;
+        if (amount < 0 && savingsTotal(key) + amount < 0 &&
+            !confirm(`提領後總額會變成 ${formatMoney(savingsTotal(key) + amount, false)}（負數），確定要記錄嗎？`))
+          return;
         const entry = { id: uid(), date, amount };
         amountEl.value = "";
         commit((s) => {
@@ -5378,6 +5625,8 @@
       }
 
       function deleteSavings(key, id) {
+        const e = state.savings[key].entries.find((x) => x.id === id);
+        if (!confirm(`確定要刪除這筆${e ? ` ${e.date} ${formatMoney(e.amount, true)} 的` : ""}紀錄嗎？`)) return;
         commit((s) => {
           s.savings[key].entries = s.savings[key].entries.filter(
             (e) => e.id !== id,
@@ -5392,7 +5641,23 @@
       const PHOTOS_PER_PAGE = 15; // 每一頁顯示 15 張 (3 排)
       const MAX_PHOTOS = 300; // 最多可儲存 300 張照片
       let currentLightboxIndex = -1;
+      let currentLightboxId = null; // 用照片 id 記住正在看哪一張，對方新增照片時才不會跑掉
       let lbEditing = false;
+
+      // 照片清單變動後，依照片 id 重新找出燈箱的位置；照片被刪掉就關閉燈箱
+      function syncLightboxIndex() {
+        if (currentLightboxId === null) return;
+        const i = state.photos.findIndex((p) => p.id === currentLightboxId);
+        if (i === -1) {
+          if (document.getElementById("photoLightbox").classList.contains("show")) {
+            closeLightbox();
+            showToast("這張照片已經被刪除了");
+          }
+          return;
+        }
+        currentLightboxIndex = i;
+        if (!lbEditing) renderLightboxPhoto();
+      }
       let commentEditingIds = new Set();
 
       function renderPhotos() {
@@ -5424,7 +5689,7 @@
           const globalIdx = startIndex + indexOnPage;
           gridHtml += `
       <div class="photo-thumb-wrap" onclick="openLightbox(${globalIdx})" title="點擊放大">
-        <img src="${p.data}" alt="photo">
+        <img src="${escapeHtml(safeImgSrc(p && p.data))}" alt="photo">
       </div>
     `;
         });
@@ -5448,7 +5713,9 @@
       }
 
       function openLightbox(globalIdx) {
+        if (!state.photos[globalIdx]) return;
         currentLightboxIndex = globalIdx;
+        currentLightboxId = state.photos[globalIdx].id;
         lbEditing = false;
         const lightbox = document.getElementById("photoLightbox");
         renderLightboxPhoto();
@@ -5458,7 +5725,7 @@
       function renderLightboxPhoto() {
         const photo = state.photos[currentLightboxIndex];
         if (!photo) return;
-        document.getElementById("lbImg").src = photo.data;
+        document.getElementById("lbImg").src = safeImgSrc(photo.data);
         const overlay = document.getElementById("lbCapOverlay");
         const edit = document.getElementById("lbCapEdit");
         const btn = document.getElementById("lbCapBtn");
@@ -5476,8 +5743,10 @@
           renderLightboxPhoto();
           document.getElementById("lbCapEdit").focus();
         } else {
-          const text = document.getElementById("lbCapEdit").value.trim();
+          const text = clip(document.getElementById("lbCapEdit").value.trim(), MAX_TEXT);
+          syncLightboxIndex();
           const photo = state.photos[currentLightboxIndex];
+          if (!photo || photo.id !== currentLightboxId) return;
           photo.cap = text;
           lbEditing = false;
           renderLightboxPhoto();
@@ -5491,12 +5760,14 @@
         currentLightboxIndex =
           (currentLightboxIndex + dir + state.photos.length) %
           state.photos.length;
+        currentLightboxId = state.photos[currentLightboxIndex].id;
         renderLightboxPhoto();
       }
 
       function closeLightbox() {
         document.getElementById("photoLightbox").classList.remove("show");
         currentLightboxIndex = -1;
+        currentLightboxId = null;
         lbEditing = false;
         setTimeout(() => {
           document.getElementById("lbImg").src = "";
@@ -5541,8 +5812,13 @@
       function deletePhotoFromLightbox() {
         if (currentLightboxIndex === -1) return;
         if (!confirm("確定要刪除這張珍貴的照片嗎？")) return;
-
-        const [removed] = state.photos.splice(currentLightboxIndex, 1);
+        // 按確認的這段時間對方可能新增了照片，用 id 找出真正要刪的那一張
+        const idx = state.photos.findIndex((p) => p.id === currentLightboxId);
+        if (idx === -1) {
+          closeLightbox();
+          return;
+        }
+        const [removed] = state.photos.splice(idx, 1);
         closeLightbox();
         renderPhotos();
         if (removed) deletePhotoDoc(removed.id);
@@ -5581,8 +5857,20 @@
       async function handlePhotoUpload(e) {
         const file = e.target.files[0];
         if (!file) return;
+        if (file.type && !file.type.startsWith("image/")) {
+          alert("請選擇圖片檔");
+          e.target.value = "";
+          return;
+        }
         try {
-          const dataUrl = await compressImage(file);
+          // 一張照片存成一份雲端文件，上限 1 MiB；太大就再壓小一點
+          let dataUrl = null;
+          for (const [dim, q] of [[1600, 0.72], [1280, 0.65], [1024, 0.6], [800, 0.55]]) {
+            dataUrl = await compressImage(file, dim, q);
+            if (byteSize(dataUrl) < MAX_PHOTO_BYTES - 2000) break;
+            dataUrl = null;
+          }
+          if (!dataUrl) throw new Error("照片壓縮後還是太大");
           const photo = { id: uid(), data: dataUrl, cap: "", order: Date.now() };
           state.photos.unshift(photo);
           currentPhotoPage = 1;
@@ -5595,6 +5883,47 @@
         }
         e.target.value = "";
       }
+
+      /* ============================================================
+   匯出備份（只會下載檔案，不會改動任何資料）
+============================================================ */
+      function exportBackup(withPhotos) {
+        if (!state) return;
+        if (pendingOps.length || !cloudMode)
+          if (!confirm("目前還有資料沒同步到雲端，匯出的是這支手機畫面上的資料，要繼續嗎？"))
+            return;
+        const data = stripForCloud(state);
+        const backup = {
+          app: "couple-points",
+          format: 1,
+          storageKey: STORAGE_KEY,
+          exportedAt: new Date().toISOString(),
+          cloudRev,
+          data,
+        };
+        if (withPhotos) {
+          backup.photos = state.photos.map((p) => ({
+            id: p.id,
+            data: p.data,
+            cap: p.cap || "",
+            order: p.order,
+          }));
+        }
+        const blob = new Blob([JSON.stringify(backup, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `couple-backup-${todayKey()}${withPhotos ? "-with-photos" : ""}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        const mb = (blob.size / 1024 / 1024).toFixed(1);
+        showToast(`📥 備份已下載（${mb} MB${withPhotos ? `，含 ${state.photos.length} 張照片` : ""}）`);
+      }
+      window.exportBackup = exportBackup;
 
       /* ============================================================
    INIT
