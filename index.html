@@ -1838,6 +1838,44 @@
         white-space: nowrap;
       }
 
+      /* ===== 幸福基金分頁切換 / 灌溉發芽 ===== */
+      .fund-tabs {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin: 0 0 22px;
+      }
+      .fund-tab {
+        border: 2px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Baloo 2";
+        font-weight: 700;
+        font-size: 15px;
+        padding: 8px 20px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .fund-tab.active {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+      .savings-add-row input[type="text"] {
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      .growth-note {
+        font-size: 12.5px;
+        opacity: 0.75;
+        margin-top: 2px;
+        word-break: break-all;
+      }
+      .growth-entry-main {
+        flex: 1;
+        min-width: 0;
+      }
+
       .bottom-nav {
         position: fixed;
         left: 0;
@@ -1929,6 +1967,46 @@
         padding: 5px 12px;
         border-radius: 999px;
       }
+
+      /* ===== 生日設定 ===== */
+      .bday-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+      .bday-who { font-weight: 800; min-width: 64px; }
+      .bday-row select { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; font-size: 16px; font-family: "Nunito"; background: #fff; }
+      .bday-row button { border: 0; border-radius: 10px; padding: 8px 16px; font-weight: 700; color: #fff; background: var(--ink); cursor: pointer; }
+
+      /* ===== 節日提醒 / 今日小語 ===== */
+      .special-box { margin: 0 auto 14px; max-width: 420px; display: grid; gap: 10px; text-align: left; }
+      .special-card {
+        background: linear-gradient(135deg, #fff3f6, #fff6e0);
+        border: 2px solid var(--line);
+        border-radius: 22px;
+        padding: 16px 16px 14px;
+        box-shadow: var(--shadow);
+        animation: specialPop 0.5s ease both;
+      }
+      .special-card .sp-title { font-weight: 800; font-size: 17px; color: var(--ink); }
+      .special-card .sp-msg { margin-top: 8px; font-size: 15px; line-height: 1.7; color: var(--ink); }
+      .special-card .sp-other { margin-top: 8px; font-size: 13px; line-height: 1.6; color: #b0722a; background: #fff; border-radius: 12px; padding: 8px 10px; }
+      .special-card.soon { background: var(--paper); }
+      .special-card.soon .sp-title { font-size: 14px; }
+      .quote-card { background: var(--paper); border: 2px dashed var(--line); border-radius: 18px; padding: 12px 14px; font-size: 14px; line-height: 1.7; color: #7a6a60; }
+      .quote-card b { color: var(--ink); }
+      .streak-pill { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 800; color: #c0532a; background: #ffe9df; padding: 5px 12px; border-radius: 999px; }
+      .style-chip { display: inline-block; font-size: 11px; font-weight: 800; color: #b0722a; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+      .swap-btn { margin-top: 8px; border: 1px solid var(--line); background: #fff; color: #8a7a70; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+      .special-modal .sm-msg { white-space: pre-line; }
+      .checkin-hint { margin-top: 8px; font-size: 12px; line-height: 1.5; color: #8a7a70; }
+      .bn-dot { position: absolute; top: 4px; right: calc(50% - 22px); width: 10px; height: 10px; border-radius: 50%; background: #ff5a6e; border: 2px solid #fff; }
+      .bn-dot[hidden] { display: none; }
+      .bottom-nav-btn { position: relative; }
+      .special-modal { position: fixed; inset: 0; z-index: 9999; background: rgba(60, 40, 30, 0.45); display: none; align-items: center; justify-content: center; padding: 24px; }
+      .special-modal.show { display: flex; }
+      .special-modal .sm-card { background: #fff8f2; border-radius: 28px; padding: 28px 22px 22px; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.25); animation: specialPop 0.5s ease both; }
+      .special-modal .sm-emoji { font-size: 54px; }
+      .special-modal .sm-title { font-weight: 800; font-size: 22px; margin-top: 6px; color: var(--ink); }
+      .special-modal .sm-msg { margin: 12px 0 18px; font-size: 16px; line-height: 1.8; color: var(--ink); }
+      .special-modal button { border: 0; border-radius: 999px; padding: 10px 26px; font-size: 15px; font-weight: 800; color: #fff; background: linear-gradient(90deg, var(--boy), var(--girl)); cursor: pointer; }
+      @keyframes specialPop { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
 
       /* ===== 每日心情打卡 ===== */
       .checkin-grid {
@@ -2195,6 +2273,72 @@
         margin-right: 6px;
         display: inline-block;
         min-width: 38px;
+      }
+
+      /* ===== 收到對方甜蜜訊息的動畫 ===== */
+      .sweet-recv {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: rgba(255, 228, 236, 0.55);
+        backdrop-filter: blur(3px);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .sweet-recv.show {
+        opacity: 1;
+      }
+      .sweet-recv .big {
+        font-size: 120px;
+        line-height: 1;
+        animation: sweetBeat 0.7s ease-in-out infinite;
+        filter: drop-shadow(0 8px 16px rgba(255, 90, 130, 0.35));
+      }
+      .sweet-recv .bubble {
+        background: #fff;
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        padding: 10px 20px;
+        font-weight: 800;
+        font-size: 16px;
+        color: var(--ink);
+        box-shadow: var(--shadow);
+        animation: popIn 0.4s both;
+      }
+      .sweet-float {
+        position: fixed;
+        bottom: -40px;
+        z-index: 10000;
+        pointer-events: none;
+        font-size: 28px;
+        animation: sweetFloat 3.4s ease-in forwards;
+      }
+      @keyframes sweetBeat {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        30% {
+          transform: scale(1.25);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+        70% {
+          transform: scale(1.2);
+        }
+      }
+      @keyframes sweetFloat {
+        to {
+          transform: translateY(-110vh) rotate(25deg);
+          opacity: 0;
+        }
       }
 
       /* ===== 一起完成的目標（約定清單頁） ===== */
@@ -2508,6 +2652,42 @@
         background: var(--girl);
         color: #fff;
       }
+      .g2-empty {
+        text-align: center;
+        padding: 14px 8px 6px;
+        color: #a89a90;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .g2-setup {
+        display: block;
+        width: 100%;
+        margin-top: 10px;
+        border: 2px dashed var(--accent);
+        background: var(--accentsoft);
+        color: var(--accent);
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 15px;
+        padding: 10px;
+        border-radius: 14px;
+        cursor: pointer;
+      }
+      .g2-chips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .g2-chips .wish-chip {
+        font-size: 12px;
+        padding: 4px 10px;
+      }
+      .g2-chips small {
+        font-size: 12px;
+        color: #9a8a80;
+        font-weight: 700;
+      }
       .g2-past-item {
         background: #fff;
         border-radius: 12px;
@@ -2515,6 +2695,407 @@
         margin-bottom: 6px;
         font-size: 13px;
         line-height: 1.6;
+      }
+
+      /* ===== 約定清單頁：分頁、每日約定、連續天數 ===== */
+      .pp-tabs {
+        display: flex;
+        gap: 6px;
+        background: var(--cream);
+        padding: 5px;
+        border-radius: 16px;
+        margin: 0 0 18px;
+        position: sticky;
+        top: 6px;
+        z-index: 5;
+      }
+      .pp-tab {
+        flex: 1;
+        border: none;
+        background: none;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 700;
+        font-size: 14px;
+        color: #9a8a80;
+        padding: 9px 4px;
+        border-radius: 12px;
+        cursor: pointer;
+        position: relative;
+        white-space: nowrap;
+      }
+      .pp-tab.on {
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: var(--shadow);
+      }
+      .pp-tab .pp-dot,
+      .bottom-nav-btn .bn-dot {
+        position: absolute;
+        top: 4px;
+        right: 8px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #e8554e;
+        display: none;
+      }
+      .bottom-nav-btn {
+        position: relative;
+      }
+      .bottom-nav-btn .bn-dot {
+        top: 6px;
+        right: calc(50% - 20px);
+      }
+      .pp-tab .pp-dot.show,
+      .bottom-nav-btn .bn-dot.show,
+      .bottom-nav-btn #moodDot:not([hidden]) {
+        display: block;
+      }
+      .pp-pane {
+        display: none;
+      }
+      .pp-pane.on {
+        display: block;
+      }
+      @media (max-width: 420px) {
+        .pp-tab {
+          font-size: 12.5px;
+          padding: 9px 1px;
+        }
+      }
+
+      /* ===== 願望清單：分類、進度、環遊世界 ===== */
+      .wish-progress {
+        background: linear-gradient(135deg, #fff3dc, #ffe6e0);
+        border: 2px solid #f2debb;
+        border-radius: 20px;
+        padding: 14px 16px;
+        margin: 4px 0 14px;
+      }
+      .wish-progress-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-family: "Baloo 2";
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 8px;
+      }
+      .wish-progress-top b {
+        font-size: 22px;
+      }
+      .wish-bar {
+        height: 10px;
+        background: rgba(255, 255, 255, 0.8);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .wish-bar > i {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #ffb86b, #ff7a8a);
+        border-radius: 999px;
+        transition: width 0.4s;
+      }
+      .wish-chips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 8px 0;
+      }
+      .wish-chip {
+        border: 1.5px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Nunito";
+        font-weight: 700;
+        font-size: 12.5px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .wish-chip.on {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+      .wish-cat-badge {
+        display: inline-block;
+        font-size: 11.5px;
+        font-weight: 800;
+        padding: 1px 8px;
+        border-radius: 999px;
+        color: #fff;
+        margin-right: 6px;
+        background: var(--cat, #d98aa8);
+      }
+      .promise-row.has-cat {
+        border-left: 5px solid var(--cat, #d98aa8);
+      }
+      .travel-stats {
+        display: flex;
+        gap: 10px;
+        margin: 4px 0 14px;
+      }
+      .travel-stat {
+        flex: 1;
+        text-align: center;
+        background: linear-gradient(135deg, #e3f2ff, #e8f7ee);
+        border: 2px solid #cfe5f5;
+        border-radius: 18px;
+        padding: 12px 6px;
+        font-size: 12.5px;
+        color: #6a7a86;
+      }
+      .travel-stat b {
+        display: block;
+        font-family: "Baloo 2";
+        font-size: 26px;
+        color: #3b82b8;
+        line-height: 1.2;
+      }
+      .travel-add {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .travel-add input {
+        flex: 1;
+        min-width: 0;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        padding: 9px 12px;
+        font-family: "Nunito";
+        font-size: 14px;
+        background: #fff;
+      }
+      .travel-add button {
+        border: none;
+        background: #3b82b8;
+        color: #fff;
+        font-family: "Baloo 2";
+        font-weight: 700;
+        padding: 9px 16px;
+        border-radius: 12px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .stamp-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .stamp {
+        position: relative;
+        text-align: center;
+        border: 2.5px dashed #c9d6df;
+        border-radius: 18px;
+        padding: 16px 8px 12px;
+        background: var(--paper);
+        color: #9aa8b2;
+      }
+      .stamp.visited {
+        border: 2.5px solid #3b82b8;
+        background: #f1f8fd;
+        color: #2f6d9c;
+        transform: rotate(-1.5deg);
+      }
+      .stamp:nth-child(even).visited {
+        transform: rotate(1.5deg);
+      }
+      .stamp-name {
+        font-family: "Baloo 2";
+        font-weight: 700;
+        font-size: 16px;
+        word-break: break-all;
+        margin-bottom: 4px;
+      }
+      .stamp-date {
+        font-size: 11.5px;
+        min-height: 16px;
+        margin-bottom: 8px;
+      }
+      .stamp-btn {
+        border: 1.5px solid #3b82b8;
+        background: #fff;
+        color: #3b82b8;
+        font-family: "Nunito";
+        font-weight: 800;
+        font-size: 12.5px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .stamp.visited .stamp-btn {
+        background: #3b82b8;
+        color: #fff;
+      }
+      .stamp .del-x {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+      }
+      .streak-card {
+        background: linear-gradient(135deg, #fff3dc, #ffe6e0);
+        border: 2px solid #f2debb;
+        border-radius: 20px;
+        padding: 16px;
+        margin-bottom: 14px;
+        text-align: center;
+      }
+      .streak-num {
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 15px;
+        color: var(--ink);
+      }
+      .streak-num b {
+        font-size: 42px;
+        color: #e8744e;
+        margin: 0 4px;
+      }
+      .streak-sub {
+        font-size: 13px;
+        color: #8a7a70;
+        font-weight: 700;
+        margin-top: 2px;
+      }
+      .streak-week {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin: 12px 0 6px;
+      }
+      .streak-day {
+        width: 38px;
+        font-size: 11px;
+        color: #9a8a80;
+        font-weight: 700;
+      }
+      .streak-day .sd-box {
+        height: 34px;
+        border-radius: 10px;
+        border: 1.8px dashed var(--line);
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        margin-bottom: 3px;
+      }
+      .streak-day.both .sd-box {
+        border-style: solid;
+        border-color: #e8a64e;
+        background: #fff0d0;
+      }
+      .streak-day.half .sd-box {
+        border-style: solid;
+        border-color: #e5d5c3;
+        background: #fbf5ec;
+        font-size: 13px;
+      }
+      .streak-day.today .sd-box {
+        border-color: var(--ink);
+      }
+      .streak-next {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #c98f1e;
+        background: #fff;
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 999px;
+        margin-top: 6px;
+      }
+      .dp-item {
+        background: var(--paper);
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .dp-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .dp-text {
+        font-weight: 800;
+        font-size: 15px;
+        word-break: break-word;
+      }
+      .dp-del {
+        border: none;
+        background: none;
+        color: #c9bcb0;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .dp-checks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .dp-check {
+        border: 2px solid var(--line);
+        background: #fff;
+        border-radius: 12px;
+        padding: 10px 6px;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 700;
+        font-size: 14px;
+        color: #9a8a80;
+        cursor: pointer;
+      }
+      .dp-check.boy.on {
+        background: var(--boy-soft);
+        border-color: var(--boy);
+        color: var(--boy);
+      }
+      .dp-check.girl.on {
+        background: var(--girl-soft);
+        border-color: var(--girl);
+        color: var(--girl);
+      }
+      .dp-check.mine {
+        border-style: dashed;
+      }
+      .dp-hint {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #9a8a80;
+        margin: 4px 0 12px;
+      }
+      .dp-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .dp-chip {
+        border: 1.5px dashed #e0b96a;
+        background: #fffaf0;
+        color: #a9741a;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: "Nunito", sans-serif;
+      }
+      .dp-allDone {
+        text-align: center;
+        font-weight: 800;
+        color: #c98f1e;
+        background: #fff3dc;
+        border-radius: 12px;
+        padding: 8px;
+        margin-bottom: 10px;
+        font-size: 14px;
       }
 
       /* ===== 今天已集點數 ===== */
@@ -2917,6 +3498,7 @@
         <div class="eyebrow">MOOD CORNER</div>
         <h1 style="font-size: clamp(26px, 4vw, 38px)">💬 心情樹洞</h1>
         <div class="together-card" id="togetherCard"></div>
+        <div class="special-box" id="specialBox"></div>
         <p class="sub">有什麼想說的、想討論的，都可以留在這裡 🕊️</p>
       </div>
       <div class="wrap">
@@ -2939,6 +3521,16 @@
           <div id="sweetBox"></div>
         </section>
 
+        <section id="birthday-section">
+          <details class="praise-month">
+            <summary>🎂 設定我們的生日</summary>
+            <div class="praise-month-body">
+              <p class="section-desc">填好後，生日前 7 天會提醒，當天會出現祝福。只有你們登入後看得到 🔒</p>
+              <div id="birthdayBox"></div>
+            </div>
+          </details>
+        </section>
+
       </div>
     </div>
 
@@ -2946,9 +3538,67 @@
       <div class="hero" style="padding: 40px 20px 50px">
         <div class="eyebrow">OUR PROMISES</div>
         <h1 style="font-size: clamp(26px, 4vw, 38px)">⭐ 約定清單</h1>
-        <p class="sub">一起訂目標、一起努力，達成後為對方慶祝一下吧 🎉</p>
+        <p class="sub">每天一起打卡、累積連續天數，再一起完成願望與目標 🎉</p>
       </div>
       <div class="wrap">
+        <div class="pp-tabs" id="ppTabs">
+          <button class="pp-tab on" data-pane="pp-daily" onclick="switchPromiseTab('pp-daily')">🔥 共同目標<i class="pp-dot" id="ppDailyDot"></i></button>
+          <button class="pp-tab" data-pane="pp-wish" onclick="switchPromiseTab('pp-wish')">🌟 願望清單</button>
+          <button class="pp-tab" data-pane="pp-travel" onclick="switchPromiseTab('pp-travel')">👣 旅遊足跡</button>
+          <button class="pp-tab" data-pane="pp-goal" onclick="switchPromiseTab('pp-goal')">🎯 本月目標</button>
+        </div>
+
+        <div class="pp-pane on" id="pp-daily">
+          <section id="daily-section">
+            <div class="section-head">
+              <span class="tag">每天</span>
+              <h2>共同目標打卡</h2>
+            </div>
+            <p class="section-desc">
+              訂幾件每天要一起做的小事，各自打卡。獎勵看的是每個人「心情打卡」的連續天數 🔥
+            </p>
+            <div id="dailyBox"></div>
+          </section>
+        </div>
+
+        <div class="pp-pane" id="pp-wish">
+          <section id="wish-section">
+            <div class="section-head">
+              <span class="tag">一起</span>
+              <h2>我們的願望清單</h2>
+            </div>
+            <p class="section-desc">想一起去的地方、想一起做的事，完成後按 ✓ 一起慶祝 🎊</p>
+            <div class="wish-progress" id="wishProgress"></div>
+            <div class="wish-chips" id="wishCatPick"></div>
+            <div class="promise-add-row">
+              <input type="text" id="promiseInput" maxlength="200" placeholder="例如：一起去看海、學做一道新菜…" onkeydown="if(event.key==='Enter')addPromise()">
+              <button onclick="addPromise()">＋ 新增</button>
+            </div>
+            <h3 class="dp-hint" style="margin-top:16px">⏳ 還沒完成</h3>
+            <div id="promisePendingList"></div>
+            <h3 class="dp-hint" style="margin-top:16px">🏆 已完成</h3>
+            <div id="promiseCompletedList"></div>
+          </section>
+        </div>
+
+        <div class="pp-pane" id="pp-travel">
+          <section id="travel-section">
+            <div class="section-head">
+              <span class="tag">一起去</span>
+              <h2>我們的旅遊足跡</h2>
+            </div>
+            <p class="section-desc">城市、縣市或大景點都可以加，去過了就按「蓋章」，一起把足跡蓋滿 ✈️</p>
+            <div class="travel-stats" id="travelStats"></div>
+            <div class="travel-add">
+              <input type="text" id="travelInput" maxlength="20" placeholder="想去哪裡？例如：台南、阿里山、日月潭、京都" onkeydown="if(event.key==='Enter')addTravel()">
+              <button onclick="addTravel()">＋ 加入</button>
+            </div>
+            <div class="wish-chips" id="travelIdeas"></div>
+            <div class="stamp-grid" id="stampGrid"></div>
+          </section>
+        </div>
+
+        <div class="pp-pane" id="pp-goal">
         <section id="goal2-section">
           <div class="section-head">
             <span class="tag" id="goal2MonthTag">本月目標</span>
@@ -2959,6 +3609,7 @@
           </p>
           <div id="goalBox"></div>
         </section>
+        </div>
 
       </div>
     </div>
@@ -2970,6 +3621,10 @@
         <p class="sub">一起存錢完成夢想的旅行或計畫，記錄每一筆存入的幸福</p>
       </div>
       <div class="wrap">
+        <div class="fund-tabs">
+          <button class="fund-tab active" data-fund="savings-section" onclick="switchFundTab('savings-section')">💰 存錢紀錄</button>
+          <button class="fund-tab" data-fund="growth-section" onclick="switchFundTab('growth-section')">🌱 灌溉發芽</button>
+        </div>
         <section id="savings-section">
           <div class="section-head">
             <span class="tag">存錢囉</span>
@@ -2978,6 +3633,23 @@
           <p class="section-desc">記下日期和存入金額，一起看著總額慢慢長大 🌱</p>
           <div class="savings-grid" id="savingsGrid"></div>
         </section>
+        <section id="growth-section" style="display: none">
+          <div class="section-head">
+            <span class="tag">澆灌囉</span>
+            <h2>灌溉發芽</h2>
+          </div>
+          <p class="section-desc">投資另一半的成長：課程、書、運動、夢想……每一筆都是幫對方澆水的心意 🌱</p>
+          <div class="savings-grid" id="growthGrid"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="special-modal" id="specialModal" onclick="if(event.target===this)closeSpecialModal()">
+      <div class="sm-card">
+        <div class="sm-emoji" id="smEmoji"></div>
+        <div class="sm-title" id="smTitle"></div>
+        <div class="sm-msg" id="smMsg"></div>
+        <button onclick="closeSpecialModal()">收到 💗</button>
       </div>
     </div>
 
@@ -2997,6 +3669,7 @@
       >
         <span class="bn-icon">💬</span>
         <span class="bn-label">心情樹洞</span>
+        <span class="bn-dot" id="moodDot" hidden></span>
       </button>
       <button
         class="bottom-nav-btn"
@@ -3005,6 +3678,7 @@
       >
         <span class="bn-icon">⭐</span>
         <span class="bn-label">約定清單</span>
+        <i class="bn-dot" id="bnPromiseDot"></i>
       </button>
       <button
         class="bottom-nav-btn"
@@ -3166,6 +3840,8 @@
         },
         promises: { pending: [], completed: [] },
         savings: { male: { entries: [] }, female: { entries: [] } },
+        growth: { male: { entries: [] }, female: { entries: [] } },
+        travel: { places: [] },
       };
 
       function currentMonthKey() {
@@ -3278,12 +3954,25 @@
         if (!s.promises) s.promises = { pending: [], completed: [] };
         if (!Array.isArray(s.promises.pending)) s.promises.pending = [];
         if (!Array.isArray(s.promises.completed)) s.promises.completed = [];
+        if (!s.daily || typeof s.daily !== "object" || Array.isArray(s.daily)) s.daily = {};
+        if (!Array.isArray(s.daily.items)) s.daily.items = [];
+        if (!s.daily.log || typeof s.daily.log !== "object" || Array.isArray(s.daily.log)) s.daily.log = {};
+        if (!s.daily.rewarded || typeof s.daily.rewarded !== "object" || Array.isArray(s.daily.rewarded))
+          s.daily.rewarded = {};
         if (!s.savings)
           s.savings = { male: { entries: [] }, female: { entries: [] } };
         if (!s.savings.male) s.savings.male = { entries: [] };
         if (!s.savings.female) s.savings.female = { entries: [] };
         if (!Array.isArray(s.savings.male.entries)) s.savings.male.entries = [];
         if (!Array.isArray(s.savings.female.entries)) s.savings.female.entries = [];
+        if (!s.travel || typeof s.travel !== "object" || Array.isArray(s.travel)) s.travel = {};
+        if (!Array.isArray(s.travel.places)) s.travel.places = [];
+        if (!s.growth || typeof s.growth !== "object") s.growth = {};
+        ["male", "female"].forEach((k) => {
+          if (!s.growth[k] || typeof s.growth[k] !== "object") s.growth[k] = { entries: [] };
+          if (!Array.isArray(s.growth[k].entries)) s.growth[k].entries = [];
+        });
+        if (!s.birthdays || typeof s.birthdays !== "object" || Array.isArray(s.birthdays)) s.birthdays = {};
         if (!s.moodCheckin || typeof s.moodCheckin !== "object") s.moodCheckin = {};
         if (!s.sweet || typeof s.sweet !== "object") s.sweet = {};
         if (!Array.isArray(s.sweetLog)) s.sweetLog = [];
@@ -3943,6 +4632,8 @@
           renderMvp,
         );
         renderSection("together", todayKey(), null, renderTogether);
+        renderSection("birthdays", s.birthdays, null, renderBirthdays);
+        renderSection("special", [s.moodCheckin, s.birthdays, todayKey(), getMe()], null, renderSpecial);
         renderSection("checkin", [s.moodCheckin, todayKey()], null, renderCheckin);
         renderSection("sweet", [s.sweet, s.sweetLog, todayKey()], null, renderSweet);
         renderSection(
@@ -3951,7 +4642,11 @@
           "goal2-section",
           renderGoals2,
         );
+        renderSection("daily", [s.daily, s.moodCheckin, todayKey(), getMe()], "daily-section", renderDaily);
+        renderSection("wishes", s.promises, "wish-section", renderPromises);
+        renderSection("travel", s.travel, "travel-section", renderTravel);
         renderSection("savings", s.savings, "savings-section", renderSavings);
+        renderSection("growth", s.growth, "growth-section", renderGrowth);
         renderSection("deletedPhotos", asArray(s.deletedPhotos), null, () => {
           const deleted = new Set(asArray(s.deletedPhotos));
           if (s.photos.some((p) => deleted.has(p.id))) setPhotos(s.photos);
@@ -4756,6 +5451,7 @@
           lastSig.praise = null;
           lastSig.mvp = null;
           lastSig.goals2 = null;
+          lastSig.daily = null;
           renderData();
         }
       }, 60000);
@@ -5066,6 +5762,341 @@
       <div class="together-next">${nextText}</div>`;
       }
 
+
+      /* ============================================================
+   節日提醒 + 今日小語 + 連續打卡
+============================================================ */
+      // 七夕（農曆 7/7）：優先用瀏覽器的農曆換算，失敗就用備用表
+      const QIXI_TABLE = {
+        2025: [8, 29], 2026: [8, 19], 2027: [8, 8], 2028: [8, 26], 2029: [8, 16],
+        2030: [8, 5], 2031: [8, 24], 2032: [8, 12], 2033: [8, 1], 2034: [8, 20], 2035: [8, 9],
+      };
+      function qixiDate(y) {
+        try {
+          const f = new Intl.DateTimeFormat("en-u-ca-chinese", { month: "numeric", day: "numeric" });
+          for (let m = 7; m <= 9; m++) {
+            for (let d = 1; d <= 31; d++) {
+              const dt = new Date(y, m - 1, d, 12);
+              if (dt.getMonth() !== m - 1) break;
+              const p = f.formatToParts(dt);
+              const cm = p.find((x) => x.type === "month").value;
+              const cd = p.find((x) => x.type === "day").value;
+              if (cm === "7" && cd === "7") return [m, d];
+            }
+          }
+        } catch (e) {}
+        return QIXI_TABLE[y] || null;
+      }
+
+      // 風格：warm 暖心 / play 俏皮 / cute 可愛 / rom 浪漫
+      const STYLE_LABEL = { warm: "💗 暖心", play: "😜 俏皮", cute: "🐰 可愛", rom: "🌹 浪漫" };
+      const V = (s, t) => ({ s, t });
+      // 生日不寫在程式裡（程式是公開的），由兩個人在網頁上填，存在 s.birthdays = { boy: "MM-DD", girl: "MM-DD" }
+      function parseBirthday(v) {
+        const m = /^(\d{2})-(\d{2})$/.exec(typeof v === "string" ? v : "");
+        if (!m) return null;
+        const mo = Number(m[1]),
+          d = Number(m[2]);
+        // 用閏年 2024 檢查，2/29 也可以填
+        return mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(2024, mo, 0).getDate() ? [mo, d] : null;
+      }
+      const birthdayOf = (who) => (state ? parseBirthday(state.birthdays[who]) : null);
+
+      function renderBirthdays() {
+        const box = document.getElementById("birthdayBox");
+        if (!box) return;
+        const options = (n, unit, cur) =>
+          `<option value="">${unit}</option>` +
+          Array.from({ length: n }, (_, i) => i + 1)
+            .map((i) => `<option value="${pad2(i)}" ${cur === i ? "selected" : ""}>${i} ${unit}</option>`)
+            .join("");
+        box.innerHTML = ["boy", "girl"]
+          .map((who) => {
+            const b = birthdayOf(who) || [];
+            return `<div class="bday-row">
+          <span class="bday-who">${who === "boy" ? "👦 男生" : "👧 女生"}</span>
+          <select id="bdayMonth-${who}" aria-label="月">${options(12, "月", b[0])}</select>
+          <select id="bdayDay-${who}" aria-label="日">${options(31, "日", b[1])}</select>
+          <button onclick="saveBirthday('${who}')">儲存</button>
+        </div>`;
+          })
+          .join("");
+      }
+      function saveBirthday(who) {
+        const m = document.getElementById(`bdayMonth-${who}`).value;
+        const d = document.getElementById(`bdayDay-${who}`).value;
+        const value = m || d ? `${m}-${d}` : ""; // 兩個都不選 = 清除
+        if (value && !parseBirthday(value)) {
+          showToast("請選擇正確的月份和日期");
+          return;
+        }
+        commit((s) => {
+          s.birthdays[who] = value;
+        });
+        showToast(value ? "🎂 生日已儲存" : "已清除生日");
+      }
+      window.saveBirthday = saveBirthday;
+
+      const SPECIAL_DAYS = [
+        { id: "valentine", emoji: "💘", name: "西洋情人節", at: () => [2, 14],
+          msg: { all: [
+            V("warm", "情人節快樂 💗 謝謝你們把彼此放在心上，願每一天都被好好愛著。"),
+            V("play", "今天是情人節，巧克力、擁抱、親親，請問你們準備好哪一個了？😏"),
+            V("cute", "情人節到啦～把愛心偷偷塞進對方口袋，看誰先發現 🐰💘"),
+            V("rom", "全世界那麼多人，我們剛好遇見彼此，這就是最浪漫的事 🌹"),
+          ] } },
+        { id: "qixi", emoji: "🌌", name: "七夕情人節", at: qixiDate,
+          msg: { all: [
+            V("warm", "七夕快樂 🌌 牛郎織女一年才見一次，而你們天天都能牽手，好珍惜。"),
+            V("play", "牛郎織女一年見一次就算了，你們可別只用訊息談戀愛喔，今天快見面！😜"),
+            V("cute", "喜鵲搭好橋啦～快衝過去抱抱對方 🐦🌉"),
+            V("rom", "銀河再遠，也遠不過想你的距離。今晚一起抬頭看星星吧 ✨"),
+          ] } },
+        { id: "girlbday", emoji: "🎂", name: "她的生日", at: () => birthdayOf("girl"),
+          msg: {
+            girl: [
+              V("warm", "生日快樂 🎂 今天妳是主角，願妳被愛包圍，想要的都實現。"),
+              V("play", "又長大一歲啦～但在他面前永遠可以耍賴撒嬌！壽星今天最大 👑"),
+              V("cute", "生日快樂呀！吹蠟燭許願囉，願望要說給他聽才會實現喔 🐰🎉"),
+              V("rom", "謝謝妳來到這個世界，也謝謝妳走進他的生活。今天，全世界都為妳慶祝 🌷"),
+            ],
+            boy: [
+              V("warm", "今天是她的生日 🎂 記得親口說一句生日快樂，再給她一個大大的擁抱。"),
+              V("play", "警報！今天是她的生日 🚨 禮物、蛋糕、甜言蜜語，請確認都到位了 😜"),
+              V("cute", "今天要變成最會寵她的人！記得準備驚喜喔 🎁🐶"),
+              V("rom", "今天把所有的溫柔都留給她，認真對她說一句：「有妳真好」🌹"),
+            ] } },
+        { id: "boybday", emoji: "🎁", name: "他的生日", at: () => birthdayOf("boy"),
+          msg: {
+            boy: [
+              V("warm", "生日快樂 🎁 辛苦了一整年，今天好好被寵一下。"),
+              V("play", "壽星最大！今天可以理直氣壯點菜、撒嬌、不洗碗 😎"),
+              V("cute", "生日快樂呀～吹蠟燭、許願望、吃蛋糕，一個都不能少 🎂🐻"),
+              V("rom", "謝謝你出生，才讓我們有機會相遇。願你所有的願望都有人守護 🌟"),
+            ],
+            girl: [
+              V("warm", "今天是他的生日 🎁 記得親口說一句生日快樂，今天多寵他一點。"),
+              V("play", "今天是他的生日 🚨 蛋糕訂了沒？驚喜準備了沒？現在還來得及 😆"),
+              V("cute", "今天是他的大日子！準備好抱抱和親親獎勵他吧 🤗😘"),
+              V("rom", "對他說：「有你在，是我最大的幸運。」讓他知道他有多重要 💞"),
+            ] } },
+        { id: "xmas", emoji: "🎄", name: "聖誕節", at: () => [12, 25],
+          msg: { all: [
+            V("warm", "聖誕快樂 🎄 有彼此在的冬天，一點都不冷。"),
+            V("play", "聖誕老人說：你們倆今年都乖乖的，所以禮物就是——彼此 🎅😜"),
+            V("cute", "叮叮噹～聖誕鈴聲響，快牽著手一起看燈、吃大餐 🔔🎁"),
+            V("rom", "雪落下的時候，只想和你並肩走一段。聖誕快樂 ❄️"),
+          ] } },
+        { id: "anniv", emoji: "💞", name: "交往紀念日", at: () => [TOGETHER_START.m, TOGETHER_START.d],
+          title: (y) => `交往 ${y - TOGETHER_START.y} 週年`, skipYear: (y) => y <= TOGETHER_START.y,
+          msg: { all: [
+            V("warm", "紀念日快樂 💞 謝謝彼此陪對方走過這些日子，之後也請多指教。"),
+            V("play", "恭喜你們又續約成功！這份愛情合約，請繼續蓋章 😆💍"),
+            V("cute", "我們又長大一歲啦～愛心數量 +1，開心得原地轉圈圈 🥰"),
+            V("rom", "時間會走，但我們的故事會一直寫下去。謝謝你出現在我的生命裡 🌹"),
+          ] } },
+      ];
+
+      // 回傳 {ev, y, m, d, title} 陣列：某一年所有節日
+      function specialsOfYear(y) {
+        const out = [];
+        SPECIAL_DAYS.forEach((ev) => {
+          if (ev.skipYear && ev.skipYear(y)) return;
+          const md = ev.at(y);
+          if (!md) return;
+          out.push({ ev, y, m: md[0], d: md[1], title: ev.title ? ev.title(y) : ev.name });
+        });
+        return out;
+      }
+      function specialToday(now) {
+        const t = dayIdx(now.getFullYear(), now.getMonth() + 1, now.getDate());
+        const res = specialsOfYear(now.getFullYear()).filter((x) => dayIdx(x.y, x.m, x.d) === t);
+        // 每 100 天
+        const n = t - dayIdx(TOGETHER_START.y, TOGETHER_START.m, TOGETHER_START.d) + 1;
+        if (n > 0 && n % 100 === 0)
+          res.push({
+            ev: { id: "d" + n, emoji: "🎉", msg: { all: [
+              V("warm", "又一個里程碑 🎉 謝謝你們每一天的陪伴。"),
+              V("play", "恭喜解鎖新成就：在一起這麼久還沒膩 😆🏆"),
+              V("cute", "哇～又湊滿一百天啦！撒花撒花 🎊🐰"),
+              V("rom", "每多一天，就多愛你一點。這一天，也值得被好好記住 🌙"),
+            ] } },
+            title: `在一起第 ${n} 天`,
+          });
+        return res;
+      }
+      // 之後 7 天內最近的一個節日
+      function specialSoon(now) {
+        const t = dayIdx(now.getFullYear(), now.getMonth() + 1, now.getDate());
+        let best = null;
+        [now.getFullYear(), now.getFullYear() + 1].forEach((y) =>
+          specialsOfYear(y).forEach((x) => {
+            const left = dayIdx(x.y, x.m, x.d) - t;
+            if (left > 0 && left <= 7 && (!best || left < best.left)) best = { ...x, left };
+          }),
+        );
+        return best;
+      }
+
+      const DAILY_QUOTES = [
+        V("warm", "今天也辛苦了，不管發生什麼，回家都有人在等你。"),
+        V("play", "提醒：今天還沒對對方說「我愛你」的人，請自動補上 😤"),
+        V("cute", "今天的你也是全世界最可愛的小可愛 🐰"),
+        V("rom", "遇到你之後，連平凡的日子都閃閃發亮。"),
+        V("warm", "累的時候就來這裡，對方一定會接住你。"),
+        V("play", "吵架可以，但吵完要抱抱，這是規定 👮"),
+        V("cute", "咚咚咚～我是今天的愛心快遞，請簽收一個抱抱 📦💗"),
+        V("rom", "想到你，我就會偷偷笑。"),
+        V("warm", "愛不是大事，是每天記得問一句：你今天還好嗎？"),
+        V("play", "據說今天多親對方一下，運勢會 +10 ✨ 不信你試試"),
+        V("cute", "小聲說：你是我的專屬小太陽 ☀️"),
+        V("rom", "慢慢來，我們有很多個明天。"),
+        V("warm", "謝謝你願意把心事說給我聽。"),
+        V("play", "今日任務：讓對方笑三次。失敗的人請對方吃一支冰 🍦"),
+        V("cute", "充電中…🔋 請給我一個抱抱才能開機"),
+        V("rom", "最好的禮物，是你願意花時間陪我。"),
+        V("warm", "不開心的時候，記得你不是一個人。"),
+        V("play", "別忘了喝水、早點睡，不然我會碎碎念喔 😝"),
+        V("cute", "今天也要一起吃好吃的、做開心的事～🍰"),
+        V("rom", "我們的故事還在寫，而且越來越好看。"),
+        V("warm", "今天對對方說一句「謝謝」，好嗎？"),
+        V("play", "對不起，我不是故意一直想你，是它自己跑出來的 🙈"),
+        V("cute", "把今天的小開心，包成禮物送給對方吧 🎀"),
+        V("rom", "有些話不用說得很漂亮，真心就夠了。"),
+        V("warm", "你不需要完美，我喜歡的就是真實的你。"),
+        V("play", "警告：對方的笑容有毒，會讓人上癮 ☠️💘"),
+        V("cute", "今天的運氣是——撿到一個超會撒嬌的你 🍀"),
+        V("rom", "走過的每一天，都是我們的紀念日。"),
+        V("warm", "兩個人在一起，把不開心分一半，把開心變雙倍。"),
+        V("play", "請問今天抱抱領了嗎？領取期限：今晚 12 點 ⏰"),
+        V("cute", "晚安啾～夢裡也要牽著手喔 🌙💤"),
+        V("rom", "沒有你的世界太安靜，有你剛剛好。"),
+      ];
+
+      const MOOD_SELF = {
+        "🥰": ["太好了！把這份幸福留給對方聽聽 💗", "幸福爆表！快去炫耀一下 😆", "笑得像朵花，好可愛 🌸"],
+        "😊": ["開心的一天，值得被記住 ✨", "心情不錯喔～今天有什麼好事？😏", "今天的你閃閃發亮 ✨"],
+        "😐": ["平平淡淡也很好，有我們在 🌿", "今天是平靜模式，需要一點驚喜嗎？🎁", "沒事沒事，明天會更好 🌈"],
+        "😴": ["好好休息，今晚早點睡 🌙", "電量不足！請對方充電一下 🔋", "辛苦啦，給自己一個大大的抱抱 🫶"],
+        "😢": ["難過就說出來，這裡有人聽 🫂", "不哭不哭，抱一個～🤗", "會過去的，我們一起面對 🤍"],
+        "😡": ["先深呼吸，說出來會好一點，我在 🤍", "氣氣氣…先喝口水，等一下再聊 🧋", "生氣的小刺蝟，抱一下就軟了 🦔"],
+      };
+      const MOOD_OTHER = {
+        "🥰": [(p) => `${p}今天超幸福，一起分享這份開心吧 🥰`, (p) => `${p}整個人冒粉紅泡泡，快去問問為什麼 💭`, (p) => `${p}今天心花怒放，說不定是因為你 😏`],
+        "😊": [(p) => `${p}今天心情不錯，問問發生了什麼好事？`, (p) => `${p}笑得很開心，別忘了一起笑 😄`, (p) => `${p}今天陽光滿滿，來蹭一點好心情 ☀️`],
+        "😐": [(p) => `${p}今天普普通通，傳個訊息陪陪吧`, (p) => `${p}今天平靜模式，丟個小驚喜吧 🎁`, (p) => `${p}今天沒什麼特別，你就是最特別的 💗`],
+        "😴": [(p) => `${p}今天好累，說聲「辛苦了」並按一下甜蜜按鈕 🫶`, (p) => `${p}電量快沒了，請立刻充電 🔋🤗`, (p) => `${p}今天累翻了，讓${p}早點睡吧 🌙`],
+        "😢": [(p) => `${p}今天有點難過，記得給個抱抱 🤗`, (p) => `${p}心情不好，陪在旁邊就是最好的安慰 🫂`, (p) => `${p}需要被安慰，快送上一句溫柔的話 💌`],
+        "😡": [(p) => `${p}今天在生氣，先聽${p}說，不急著講道理 🤍`, (p) => `${p}變成小刺蝟了，先別硬碰硬，抱抱就好 🦔`, (p) => `${p}氣呼呼的，遞杯飲料給${p}吧 🧋`],
+      };
+      function moodHint(cur, who) {
+        const me = getMe();
+        const k = dayIdx(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()) + (who === "boy" ? 1 : 0);
+        if (me && me !== who) {
+          const arr = MOOD_OTHER[cur];
+          return arr ? arr[k % arr.length](who === "boy" ? "他" : "她") : "";
+        }
+        const arr = MOOD_SELF[cur];
+        return arr ? arr[k % arr.length] : "";
+      }
+
+      // 連續幾天兩個人都有打卡（今天還沒打完就從昨天開始算）
+      function bothCheckinStreak() {
+        const done = (d) => {
+          const c = state.moodCheckin[todayKeyOf(d)] || {};
+          return !!(c.boy && c.girl);
+        };
+        const d = new Date();
+        if (!done(d)) d.setDate(d.getDate() - 1);
+        let n = 0;
+        while (n < 3650 && done(d)) {
+          n++;
+          d.setDate(d.getDate() - 1);
+        }
+        return n;
+      }
+
+      const SPECIAL_SEEN_KEY = "couple-special-seen";
+      let msgShift = 0; // 按「換一句」會往下一種風格
+      function pickVariant(arr, key) {
+        const n = dayIdx(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
+        let h = n;
+        for (const c of String(key)) h += c.charCodeAt(0);
+        return arr[(((h + msgShift) % arr.length) + arr.length) % arr.length];
+      }
+      // 回傳 {main, other, style}：all = 兩人共用；否則依這支手機是誰來顯示
+      function whoMsg(ev, me) {
+        const msg = ev.msg;
+        if (msg.all) {
+          const v = pickVariant(msg.all, ev.id);
+          return { main: v.t, other: "", style: v.s };
+        }
+        const vb = pickVariant(msg.boy, ev.id), vg = pickVariant(msg.girl, ev.id);
+        const mine = me === "girl" ? vg : vb;
+        const other = me === "girl" ? vb : vg;
+        return { main: mine.t, other: me ? "" : other.t, style: mine.s };
+      }
+      function changeMsg() {
+        msgShift += 1;
+        renderSpecial(true);
+      }
+      window.changeMsg = changeMsg;
+      function renderSpecial(noModal) {
+        const box = document.getElementById("specialBox");
+        if (!box) return;
+        const now = new Date();
+        const me = getMe();
+        const todays = specialToday(now);
+        let html = "";
+        todays.forEach((x) => {
+          const m = whoMsg({ ...x.ev, id: x.ev.id }, me);
+          html += `<div class="special-card">
+        <div class="sp-title">${x.ev.emoji} 今天是${escapeHtml(x.title)} <span class="style-chip">${STYLE_LABEL[m.style]}</span></div>
+        <div class="sp-msg">${escapeHtml(m.main)}</div>
+        ${m.other ? `<div class="sp-other">${escapeHtml(m.other)}</div>` : ""}
+        <button class="swap-btn" onclick="changeMsg()">🔀 換一句</button>
+      </div>`;
+        });
+        if (!todays.length) {
+          const soon = specialSoon(now);
+          if (soon)
+            html += `<div class="special-card soon"><div class="sp-title">${soon.ev.emoji} ${soon.left === 1 ? "明天" : `再 ${soon.left} 天`}就是${escapeHtml(soon.title)}，一起準備一下吧</div></div>`;
+        }
+        const q = pickVariant(DAILY_QUOTES, "quote");
+        const streak = bothCheckinStreak();
+        html += `<div class="quote-card"><b>💌 今日小語</b> <span class="style-chip">${STYLE_LABEL[q.s]}</span><br>${escapeHtml(q.t)}
+        <div><button class="swap-btn" onclick="changeMsg()">🔀 換一句</button></div>
+        <div class="streak-pill">${streak > 0 ? `🔥 兩個人連續 ${streak} 天都有打卡` : "✨ 今天兩個人都打卡，開始累積連續天數"}</div></div>`;
+        box.innerHTML = html;
+        if (noModal === true) return;
+
+        // 小紅點 + 當天第一次打開時跳出一張溫暖卡片
+        const dot = document.getElementById("moodDot");
+        let seen = "";
+        try { seen = localStorage.getItem(SPECIAL_SEEN_KEY) || ""; } catch (e) {}
+        const fresh = todays.length && seen !== todayKey();
+        if (dot) dot.hidden = !fresh;
+        if (fresh) {
+          const x = todays[0];
+          const m = whoMsg(x.ev, me);
+          document.getElementById("smEmoji").textContent = x.ev.emoji;
+          document.getElementById("smTitle").textContent = x.title;
+          document.getElementById("smMsg").textContent = m.main + (m.other ? "\n" + m.other : "");
+          document.getElementById("specialModal").classList.add("show");
+        }
+      }
+      function closeSpecialModal() {
+        document.getElementById("specialModal").classList.remove("show");
+        try { localStorage.setItem(SPECIAL_SEEN_KEY, todayKey()); } catch (e) {}
+        const dot = document.getElementById("moodDot");
+        if (dot) dot.hidden = true;
+      }
+      window.closeSpecialModal = closeSpecialModal;
+      document.addEventListener("DOMContentLoaded", () => {
+        const b = document.querySelector('[data-page="page-mood"]');
+        if (b) b.addEventListener("click", () => { const d = document.getElementById("moodDot"); if (d && !document.getElementById("specialModal").classList.contains("show")) { try { if (specialToday(new Date()).length) localStorage.setItem(SPECIAL_SEEN_KEY, todayKey()); } catch (e) {} d.hidden = true; } });
+      });
+
       /* ============================================================
    每日心情打卡 + 心情月曆
 ============================================================ */
@@ -5091,6 +6122,7 @@
         <div class="checkin-who">${who === "boy" ? "👦 男生" : "👧 女生"}今天</div>
         <div class="checkin-now">${escapeHtml(cur) || "❔"}</div>
         <div class="checkin-label">${m ? m.t : "還沒打卡"}</div>
+        ${m ? `<div class="checkin-hint">${escapeHtml(moodHint(cur, who))}</div>` : ""}
         <div class="emo-row">${MOODS.map(
           (x) =>
             `<button class="emo-btn ${cur === x.e ? "on" : ""}" title="${x.t}" onclick="setCheckin('${who}','${x.e}')">${x.e}</button>`,
@@ -5150,11 +6182,17 @@
       // 點同一個表情第二次 = 取消打卡
       function setCheckin(who, emo) {
         const dk = todayKey();
+        const rewardedBefore = Object.keys(state.daily.rewarded).length;
         commit((s) => {
           const d = s.moodCheckin[dk] || (s.moodCheckin[dk] = {});
           if (d[who] === emo) delete d[who];
           else d[who] = emo;
+          settleMoodRewards(s);
         });
+        if (state.daily.rewarded && Object.keys(state.daily.rewarded).length > rewardedBefore) {
+          showToast("🔥 心情打卡連續天數達到里程碑，已送上獎勵點數 🎁");
+          burstConfetti(null);
+        }
       }
 
       /* ============================================================
@@ -5185,10 +6223,146 @@
         renderData();
       }
 
+      /* 收到對方按的甜蜜：全螢幕大表情 + 飄愛心 + 手機震動 */
+      const SWEET_SEEN_KEY = "couple-sweet-seen";
+      function checkIncomingSweet(me) {
+        if (!me || !state || !Array.isArray(state.sweetLog)) return;
+        let seen = null;
+        try {
+          const v = localStorage.getItem(SWEET_SEEN_KEY);
+          seen = v === null ? null : Number(v) || 0;
+        } catch (e) {}
+        const newest = state.sweetLog.reduce((m, x) => Math.max(m, x.ts || 0), 0);
+        if (seen === null) seen = newest; // 第一次打開：不補播舊的
+        const incoming = state.sweetLog
+          .filter(
+            (x) => x.who !== me && x.ts > seen && Date.now() - x.ts < 10 * 60 * 1000,
+          )
+          .sort((a, b) => a.ts - b.ts);
+        try {
+          localStorage.setItem(SWEET_SEEN_KEY, String(Math.max(seen, newest)));
+        } catch (e) {}
+        // 一次收到很多，只播最後一個，避免連續轟炸
+        const ev = incoming[incoming.length - 1];
+        if (ev) showSweetReceived(ev, incoming.length);
+      }
+
+      /* ---------- 提示音（用瀏覽器合成，不需要音檔） ----------
+         iPhone 規定要先被點過一次才能出聲，所以第一次點畫面時先解鎖。 */
+      let sweetAudio = null;
+      function unlockSweetAudio() {
+        try {
+          if (!sweetAudio) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            sweetAudio = new AC();
+          }
+          if (sweetAudio.state === "suspended") sweetAudio.resume();
+        } catch (e) {}
+      }
+      ["pointerdown", "touchend", "click"].forEach((t) =>
+        document.addEventListener(t, unlockSweetAudio, { passive: true }),
+      );
+      /* 專屬「心上人來訊息」音效：像撒星星一樣的清脆鈴聲 */
+      function playSweetChime() {
+        try {
+          if (!sweetAudio || sweetAudio.state !== "running") return;
+          const ac = sweetAudio;
+          const t0 = ac.currentTime + 0.02;
+          const out = ac.createGain();
+          out.gain.value = 0.9;
+          out.connect(ac.destination);
+          // 單一音：freq 可滑動，包絡線快起慢落
+          const tone = (type, f1, f2, st, dur, vol) => {
+            const o = ac.createOscillator();
+            const g = ac.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(f1, st);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, st + dur * 0.8);
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.exponentialRampToValueAtTime(vol, st + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+            o.connect(g).connect(out);
+            o.start(st);
+            o.stop(st + dur + 0.05);
+          };
+          // 閃亮鈴聲：一串輕輕往上跑的音（do re mi sol la do），像撒星星
+          [1047, 1175, 1319, 1568, 1760, 2093].forEach((f, i) => {
+            const st = t0 + i * 0.1;
+            tone("sine", f, f, st, 0.8, 0.22);
+            tone("sine", f * 2.01, f * 2.01, st, 0.4, 0.08);
+            tone("triangle", f * 3, f * 3, st, 0.18, 0.04);
+          });
+        } catch (e) {}
+      }
+
+      /* ---------- 分頁標題提示（頁面在背景時） ---------- */
+      const BASE_TITLE = document.title;
+      let titleTimer = null;
+      let pendingSweet = null;
+      function flashTitle(text) {
+        clearInterval(titleTimer);
+        let on = false;
+        titleTimer = setInterval(() => {
+          on = !on;
+          document.title = on ? text : BASE_TITLE;
+        }, 1000);
+        document.title = text;
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) return;
+        clearInterval(titleTimer);
+        document.title = BASE_TITLE;
+        if (pendingSweet) {
+          const p = pendingSweet;
+          pendingSweet = null;
+          showSweetReceived(p.ev, p.count);
+        }
+      });
+
+      function showSweetReceived(ev, count) {
+        const sw = SWEETS.find((x) => x.k === ev.k);
+        if (!sw) return;
+        const from = ev.who === "boy" ? "👦 他" : "👧 她";
+        if (document.hidden) {
+          // 人不在畫面上：先改標題，等回到頁面再播動畫
+          pendingSweet = { ev, count };
+          flashTitle(`${sw.e} ${ev.who === "boy" ? "他" : "她"}說：${sw.t}`);
+          playSweetChime();
+          return;
+        }
+        playSweetChime();
+        try {
+          if (navigator.vibrate) navigator.vibrate([120, 80, 120, 80, 240]);
+        } catch (e) {}
+        document.querySelectorAll(".sweet-recv").forEach((n) => n.remove());
+        const el = document.createElement("div");
+        el.className = "sweet-recv";
+        el.innerHTML = `<div class="big">${sw.e}</div><div class="bubble">${from}剛剛說：${sw.t}${count > 1 ? `（還有 ${count - 1} 則）` : ""}</div>`;
+        document.body.appendChild(el);
+        requestAnimationFrame(() => el.classList.add("show"));
+        const hearts = [sw.e, "💕", "💗", "✨"];
+        for (let i = 0; i < 22; i++) {
+          const h = document.createElement("div");
+          h.className = "sweet-float";
+          h.textContent = hearts[i % hearts.length];
+          h.style.left = Math.random() * 92 + "vw";
+          h.style.fontSize = 20 + Math.random() * 28 + "px";
+          h.style.animationDelay = Math.random() * 1.2 + "s";
+          document.body.appendChild(h);
+          setTimeout(() => h.remove(), 5000);
+        }
+        setTimeout(() => {
+          el.classList.remove("show");
+          setTimeout(() => el.remove(), 350);
+        }, 3200);
+      }
+
       function renderSweet() {
         const box = document.getElementById("sweetBox");
         if (!box) return;
         const me = getMe();
+        checkIncomingSweet(me);
         const dk = todayKey();
         const day = state.sweet[dk] || {};
         const name = (who) => (who === "boy" ? "👦 男生" : "👧 女生");
@@ -5407,23 +6581,59 @@
         return `<div class="g2-stamps">${html}</div>${more}`;
       }
 
+      const GOAL_IDEAS_PERSONAL = ["運動", "早睡早起", "閱讀", "喝水", "存錢"];
+      const GOAL_IDEAS_SHARED = ["一起散步", "一起煮飯", "一起看電影", "一起運動", "出門約會"];
+      const GOAL_TARGET_CHOICES = [4, 8, 10, 20, 30];
+
+      function goalEmptyHtml(kind) {
+        return `<div class="g2-empty">🎯 還沒設定這個月的目標
+          <button class="g2-setup" onclick="toggleGoal2Edit('${kind}')">＋ 設定目標</button></div>`;
+      }
+      function goalFormHtml(kind, g, placeholder, ideas) {
+        return `<div class="g2-form">
+          <input id="goalText-${kind}" placeholder="${placeholder}" maxlength="${MAX_TEXT}">
+          <div class="g2-chips"><small>點選快速填入：</small>
+            ${ideas.map((t) => `<button type="button" class="wish-chip" onclick="pickGoal2Text('${kind}', ${jsArg(t)})">${escapeHtml(t)}</button>`).join("")}
+          </div>
+          <div class="g2-form-row">
+            <input id="goalTarget-${kind}" type="number" min="1" max="${MAX_GOAL_TARGET}" step="1" inputmode="numeric" placeholder="次數">
+            <span>次</span>
+          </div>
+          <div class="g2-chips"><small>常用次數：</small>
+            ${GOAL_TARGET_CHOICES.map((n) => `<button type="button" class="wish-chip" onclick="pickGoal2Target('${kind}', ${n})">${n} 次</button>`).join("")}
+          </div>
+          <div class="g2-form-row">
+            <button class="g2-save" onclick="saveGoal2('${kind}')">儲存</button>
+            <button class="g2-cancel" onclick="toggleGoal2Edit('${kind}')">取消</button>
+            ${g.text ? `<button class="g2-clear" onclick="clearGoal2('${kind}')">清除目標</button>` : ""}
+          </div>
+        </div>`;
+      }
+      function pickGoal2Text(kind, t) {
+        const el = document.getElementById(`goalText-${kind}`);
+        if (el) {
+          el.value = t;
+          el.focus();
+        }
+      }
+      function pickGoal2Target(kind, n) {
+        const el = document.getElementById(`goalTarget-${kind}`);
+        if (el) el.value = n;
+      }
+      window.pickGoal2Text = pickGoal2Text;
+      window.pickGoal2Target = pickGoal2Target;
+
       function personalCardHtml(who, g, me) {
         const name = who === "boy" ? "👦 男生" : "👧 女生";
         const pron = who === "boy" ? "他" : "她";
         const other = who === "boy" ? "👧 她" : "👦 他";
-        const editing = editingGoals.has(who) || !g.text;
+        const editing = editingGoals.has(who);
         const pill = g.text ? `${g.count} / ${g.target}` : "未設定";
         let body;
         if (editing) {
-          body = `<div class="g2-form">
-          <input id="goalText-${who}" placeholder="這個月的目標，例如：運動" maxlength="${MAX_TEXT}">
-          <div class="g2-form-row">
-            <input id="goalTarget-${who}" type="number" min="1" max="${MAX_GOAL_TARGET}" step="1" inputmode="numeric" placeholder="次數">
-            <span>次</span>
-            <button class="g2-save" onclick="saveGoal2('${who}')">儲存</button>
-            ${g.text ? `<button class="g2-cancel" onclick="toggleGoal2Edit('${who}')">取消</button><button class="g2-clear" onclick="clearGoal2('${who}')">清除目標</button>` : ""}
-          </div>
-        </div>`;
+          body = goalFormHtml(who, g, "這個月的目標，例如：運動", GOAL_IDEAS_PERSONAL);
+        } else if (!g.text) {
+          body = goalEmptyHtml(who);
         } else {
           body = `<div class="g2-text">${escapeHtml(g.text)}</div>
         ${stampGridHtml(g.target, [[who, g.count]])}
@@ -5454,20 +6664,14 @@
       }
 
       function sharedCardHtml(g) {
-        const editing = editingGoals.has("shared") || !g.text;
+        const editing = editingGoals.has("shared");
         const total = sharedTotal(g);
         const pill = g.text ? `${total} / ${g.target}` : "未設定";
         let body;
         if (editing) {
-          body = `<div class="g2-form">
-          <input id="goalText-shared" placeholder="兩個人一起的目標，例如：一起走路" maxlength="${MAX_TEXT}">
-          <div class="g2-form-row">
-            <input id="goalTarget-shared" type="number" min="1" max="${MAX_GOAL_TARGET}" step="1" inputmode="numeric" placeholder="次數">
-            <span>次</span>
-            <button class="g2-save" onclick="saveGoal2('shared')">儲存</button>
-            ${g.text ? `<button class="g2-cancel" onclick="toggleGoal2Edit('shared')">取消</button><button class="g2-clear" onclick="clearGoal2('shared')">清除目標</button>` : ""}
-          </div>
-        </div>`;
+          body = goalFormHtml("shared", g, "兩個人一起的目標，例如：一起走路", GOAL_IDEAS_SHARED);
+        } else if (!g.text) {
+          body = goalEmptyHtml("shared");
         } else {
           // 格子先蓋男生的 ⭐、再蓋女生的 🌸，看得出各自貢獻
           body = `<div class="g2-text">${escapeHtml(g.text)}</div>
@@ -5512,7 +6716,14 @@
         };
         const me = getMe();
 
-        let html = `<div class="me-row">這支手機是：
+        const setGoals = [["shared", g.shared], ["boy", g.boy], ["girl", g.girl]].filter(([, x]) => x.text);
+        const doneGoals = setGoals.filter(([k, x]) => goalDone(k, x)).length;
+        const gpct = setGoals.length ? Math.round((doneGoals / setGoals.length) * 100) : 0;
+        let html = `<div class="wish-progress">
+        <div class="wish-progress-top"><span>🎯 本月已達成 <b>${doneGoals}</b> / ${setGoals.length} 個目標</span><span>${gpct}%</span></div>
+        <div class="wish-bar"><i style="width:${gpct}%"></i></div>
+      </div>
+      <div class="me-row">這支手機是：
         <button class="me-btn boy ${me === "boy" ? "on" : ""}" onclick="setMe('boy')">👦 男生</button>
         <button class="me-btn girl ${me === "girl" ? "on" : ""}" onclick="setMe('girl')">👧 女生</button>
       </div>`;
@@ -5917,9 +7128,297 @@
       }
 
       /* ============================================================
+   每日約定 + 心情打卡連續天數
+   - 連續天數看的是「心情打卡」（兩人各算各的）
+   - 連續 7 天：本人得 1 小點；連續 30、60、90 天：本人各得 1 大點（同一段連續只送一次）
+   - 下方是每日約定清單（一起散步、一起騎腳踏車…），各自打卡，只能按自己的
+   - 資料：s.daily = { items:[{id,text}], log:{日期:{約定id: 1男生|2女生|3兩人}}, rewarded:{} }
+============================================================ */
+      const DAILY_MAX_ITEMS = 8;
+      const DAILY_KEEP_DAYS = 200;
+      // 連續幾天 → 獎勵（small = 小點、big = 大點）
+      const MOOD_REWARDS = { 7: { small: 1 }, 30: { big: 1 }, 60: { big: 1 }, 90: { big: 1 } };
+      const DAILY_IDEAS = [
+        "一起散步",
+        "一起騎腳踏車",
+        "一起運動",
+        "一起煮一餐",
+        "一起看一部影片",
+        "一起早睡",
+        "各說一件感謝的事",
+      ];
+      const BIT = { boy: 1, girl: 2 };
+
+      function dayAdd(key, delta) {
+        const [y, m, d] = key.split("-").map(Number);
+        return todayKeyOf(new Date(y, m - 1, d + delta));
+      }
+      // 某人的心情打卡連續天數：今天還沒打卡時從昨天往回算（今天還有機會，不算斷掉）
+      function moodStreak(s, who) {
+        const has = (k) => !!(s.moodCheckin[k] && s.moodCheckin[k][who]);
+        const today = todayKey();
+        const end = has(today) ? today : dayAdd(today, -1);
+        let n = 0;
+        for (let k = end; has(k); k = dayAdd(k, -1)) n++;
+        const days = Object.keys(s.moodCheckin)
+          .filter(has)
+          .sort();
+        let best = 0,
+          run = 0,
+          prev = "";
+        days.forEach((x) => {
+          run = prev && dayAdd(prev, 1) === x ? run + 1 : 1;
+          best = Math.max(best, run);
+          prev = x;
+        });
+        return { n, start: n ? dayAdd(end, -(n - 1)) : "", best: Math.max(best, n) };
+      }
+      // 在同一筆交易裡結算：到達里程碑就送點，同一段連續只送一次
+      function settleMoodRewards(s) {
+        ["boy", "girl"].forEach((who) => {
+          const st = moodStreak(s, who);
+          if (!st.n) return;
+          const p = s.points[pointsKeyOf(who)];
+          Object.keys(MOOD_REWARDS).forEach((m) => {
+            const key = `${who}:${st.start}:${m}`;
+            if (st.n < Number(m) || s.daily.rewarded[key]) return;
+            s.daily.rewarded[key] = 1;
+            const r = MOOD_REWARDS[m];
+            if (r.small) {
+              p.small += r.small;
+              while (p.small >= 10) {
+                p.small -= 10;
+                p.big += 1; // 小點滿 10 自動換 1 大點
+              }
+            }
+            if (r.big) p.big += r.big;
+          });
+        });
+        const keys = Object.keys(s.daily.rewarded);
+        if (keys.length > 60) keys.sort().slice(0, keys.length - 60).forEach((k) => delete s.daily.rewarded[k]);
+      }
+
+      function switchPromiseTab(id) {
+        document.querySelectorAll("#ppTabs .pp-tab").forEach((b) => b.classList.toggle("on", b.dataset.pane === id));
+        document.querySelectorAll(".pp-pane").forEach((p) => p.classList.toggle("on", p.id === id));
+      }
+
+      function nextMilestoneText(n) {
+        const m = Object.keys(MOOD_REWARDS)
+          .map(Number)
+          .sort((a, b) => a - b)
+          .find((x) => x > n);
+        if (!m) return "🏆 里程碑都達成了";
+        const r = MOOD_REWARDS[m];
+        return `再 ${m - n} 天（連續 ${m} 天）得 ${r.small ? r.small + " 小點" : r.big + " 大點"} 🎁`;
+      }
+
+      function renderDaily() {
+        const box = document.getElementById("dailyBox");
+        if (!box) return;
+        const d = state.daily;
+        const me = getMe();
+        const tk = todayKey();
+        const bitOf = (id, who) => (num((d.log[tk] || {})[id]) & BIT[who]) !== 0;
+        const moodOf = (k, who) => (state.moodCheckin[k] || {})[who] || "";
+
+        // 兩人各自的連續天數
+        const cardFor = (who) => {
+          const st = moodStreak(state, who);
+          const name = who === "boy" ? "👦 男生" : "👧 女生";
+          return `<div class="streak-card" style="margin:0">
+            <div class="streak-sub" style="margin:0 0 2px">${name}</div>
+            <div class="streak-num">🔥 連續<b>${st.n}</b>天</div>
+            <div class="streak-sub">最長 ${st.best} 天</div>
+            <div class="streak-next">${nextMilestoneText(st.n)}</div>
+          </div>`;
+        };
+        // 最近 7 天的心情
+        let week = "";
+        for (let i = 6; i >= 0; i--) {
+          const k = dayAdd(tk, -i);
+          const b = moodOf(k, "boy"),
+            g = moodOf(k, "girl");
+          const [y, m, dd] = k.split("-").map(Number);
+          const wd = "日一二三四五六"[new Date(y, m - 1, dd).getDay()];
+          const cls = b && g ? "both" : b || g ? "half" : "";
+          week += `<div class="streak-day ${cls} ${i === 0 ? "today" : ""}"><div class="sd-box">${escapeHtml(b)}${escapeHtml(g)}</div>${i === 0 ? "今天" : "週" + wd}</div>`;
+        }
+
+        let html = `<div class="me-row">這支手機是：
+          <button class="me-btn boy ${me === "boy" ? "on" : ""}" onclick="setMe('boy')">👦 男生</button>
+          <button class="me-btn girl ${me === "girl" ? "on" : ""}" onclick="setMe('girl')">👧 女生</button>
+        </div>
+        <div class="g2-grid" style="margin:0 0 12px">${cardFor("boy")}${cardFor("girl")}</div>
+        <div class="streak-card" style="padding:12px">
+          <div class="streak-sub" style="margin:0">最近 7 天心情打卡（左 👦、右 👧）</div>
+          <div class="streak-week">${week}</div>
+        </div>`;
+
+        // 今天的心情打卡（只能打自己的；和「積分樂園」的打卡是同一份）
+        if (me) {
+          const cur = moodOf(tk, me);
+          html += `<div class="dp-hint" style="margin-top:0">${me === "boy" ? "👦" : "👧"} 今天的心情打卡${cur ? "（再點一次可取消）" : "，打卡就累積連續天數"}</div>
+          <div class="emo-row" style="margin-bottom:14px">${MOODS.map(
+            (x) =>
+              `<button class="emo-btn ${cur === x.e ? "on" : ""}" title="${x.t}" onclick="setCheckin('${me}','${x.e}')">${x.e}</button>`,
+          ).join("")}</div>`;
+        } else {
+          html += `<div class="dp-hint">先選上面的「這支手機是誰」，就能在這裡打卡心情囉</div>`;
+        }
+
+        html += `<h3 class="dp-hint" style="margin-top:6px">📋 共同目標</h3>`;
+        if (d.items.length && d.items.every((it) => bitOf(it.id, "boy") && bitOf(it.id, "girl")))
+          html += `<div class="dp-allDone">🌟 今天的共同目標全部完成！</div>`;
+
+        d.items.forEach((it) => {
+          const btn = (who, label) => {
+            const on = bitOf(it.id, who);
+            const mine = me === who ? "mine" : "";
+            return `<button class="dp-check ${who} ${on ? "on" : ""} ${mine}" onclick="toggleDaily(${jsArg(it.id)},'${who}',event)">${on ? "✅" : "⬜"} ${label}</button>`;
+          };
+          html += `<div class="dp-item">
+            <div class="dp-top"><div class="dp-text">${escapeHtml(it.text)}</div>
+              <button class="dp-del" title="刪除這個共同目標" onclick="deleteDaily(${jsArg(it.id)})">✕</button></div>
+            <div class="dp-checks">${btn("boy", "👦 男生")}${btn("girl", "👧 女生")}</div>
+          </div>`;
+        });
+
+        if (d.items.length < DAILY_MAX_ITEMS) {
+          const have = new Set(d.items.map((x) => x.text));
+          const chips = DAILY_IDEAS.filter((t) => !have.has(t))
+            .map((t) => `<button class="dp-chip" onclick="addDaily(${jsArg(t)})">＋ ${escapeHtml(t)}</button>`)
+            .join("");
+          html += `<div class="promise-add-row" style="margin-top:12px">
+            <input type="text" id="dailyInput" maxlength="40" placeholder="自己訂一個，例如：一起存錢、一起讀書" onkeydown="if(event.key==='Enter')addDaily()">
+            <button onclick="addDaily()">＋ 新增</button>
+          </div>
+          <div class="dp-chips">${chips}</div>`;
+        } else html += `<div class="dp-hint">最多 ${DAILY_MAX_ITEMS} 個共同目標，先刪掉一個再新增吧</div>`;
+
+        box.innerHTML = html;
+
+        // 紅點：我今天還沒打卡心情、或還有沒打卡的約定（沒選身分時，看兩人的約定）
+        const pending = me
+          ? !moodOf(tk, me) || d.items.some((it) => !bitOf(it.id, me))
+          : d.items.some((it) => !bitOf(it.id, "boy") || !bitOf(it.id, "girl"));
+        ["ppDailyDot", "bnPromiseDot"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle("show", pending);
+        });
+      }
+
+      function addDaily(text) {
+        const input = document.getElementById("dailyInput");
+        let t = (text !== undefined ? text : input ? input.value : "").trim();
+        if (!t) {
+          if (input) input.focus();
+          return;
+        }
+        t = clip(t, 40);
+        if (state.daily.items.length >= DAILY_MAX_ITEMS) return;
+        if (input) input.value = "";
+        const item = { id: uid(), text: t };
+        commit((s) => {
+          if (s.daily.items.length >= DAILY_MAX_ITEMS) return false;
+          if (s.daily.items.some((x) => x.id === item.id || x.text === t)) return false;
+          s.daily.items.push({ ...item });
+        });
+      }
+
+      function deleteDaily(id) {
+        if (!confirm("確定刪除這個共同目標嗎？")) return;
+        commit((s) => {
+          s.daily.items = s.daily.items.filter((x) => x.id !== id);
+        });
+      }
+
+      function toggleDaily(id, who, evt) {
+        const me = getMe();
+        if (me && me !== who) {
+          showToast(`這是${who === "boy" ? "他" : "她"}的打卡，請${who === "boy" ? "他" : "她"}自己按喔`);
+          return;
+        }
+        const dk = todayKey();
+        const ok = commit((s) => {
+          if (!s.daily.items.some((x) => x.id === id)) return false;
+          const day = s.daily.log[dk] || (s.daily.log[dk] = {});
+          const m = num(day[id]) ^ BIT[who];
+          if (m) day[id] = m;
+          else delete day[id];
+          if (!Object.keys(day).length) delete s.daily.log[dk];
+          // 只保留最近 DAILY_KEEP_DAYS 天
+          Object.keys(s.daily.log)
+            .sort()
+            .slice(0, -DAILY_KEEP_DAYS)
+            .forEach((k) => delete s.daily.log[k]);
+        });
+        if (ok && (num((state.daily.log[dk] || {})[id]) & BIT[who]) !== 0)
+          burstConfetti(evt, who === "boy" ? ["⭐", "✨"] : ["🌸", "✨"]);
+      }
+
+      window.switchPromiseTab = switchPromiseTab;
+      window.addDaily = addDaily;
+      window.deleteDaily = deleteDaily;
+      window.toggleDaily = toggleDaily;
+
+      /* ============================================================
    約定清單 (願望清單 + 已完成 + 慶祝動畫)
 ============================================================ */
+      const WISH_CATS = {
+        travel: { icon: "✈️", name: "旅行", color: "#4a90d9" },
+        food: { icon: "🍜", name: "美食", color: "#f0955a" },
+        life: { icon: "🏡", name: "生活", color: "#5cb17a" },
+        grow: { icon: "📚", name: "成長", color: "#9b7fd4" },
+        other: { icon: "🎁", name: "其他", color: "#d98aa8" },
+      };
+      // 每個分類在輸入框顯示不同的灰色範例
+      const WISH_HINTS = {
+        travel: ["一起去看海", "去京都看楓葉", "搭火車環島一圈", "去北海道滑雪", "一起看日出"],
+        food: ["吃一次米其林餐廳", "一起學做一道新菜", "吃遍台南小吃", "去吃一次無菜單料理", "自己做一桌年菜"],
+        life: ["養一隻貓", "一起布置我們的小家", "一起拍婚紗照", "一起去看演唱會", "一起種一盆植物"],
+        grow: ["一起學游泳", "一起去上烘焙課", "一起考證照", "一起跑完一場半馬", "每週一起讀一本書"],
+        other: ["寫一封信給十年後的我們", "一起做一件瘋狂的事", "為對方準備一個驚喜", "一起做公益", "完成我們的心願清單"],
+      };
+      let wishNewCat = "other"; // 新增時選的分類
+      const wishCatOf = (p) => (p && WISH_CATS[p.cat] ? p.cat : "other");
+      function wishBadge(p) {
+        const c = WISH_CATS[wishCatOf(p)];
+        return `<span class="wish-cat-badge" style="--cat:${c.color}">${c.icon} ${c.name}</span>`;
+      }
+      function setWishNewCat(c) {
+        if (!WISH_CATS[c]) return;
+        wishNewCat = c;
+        renderPromises();
+      }
+      window.setWishNewCat = setWishNewCat;
+
+      function renderWishHeader() {
+        const pending = state.promises.pending;
+        const done = state.promises.completed;
+        const total = pending.length + done.length;
+        const pct = total ? Math.round((done.length / total) * 100) : 0;
+        const prog = document.getElementById("wishProgress");
+        if (prog)
+          prog.innerHTML = `
+        <div class="wish-progress-top"><span>🌟 一起完成了 <b>${done.length}</b> / ${total} 個願望</span><span>${pct}%</span></div>
+        <div class="wish-bar"><i style="width:${pct}%"></i></div>`;
+        const wishInput = document.getElementById("promiseInput");
+        if (wishInput) {
+          const hints = WISH_HINTS[wishNewCat] || WISH_HINTS.other;
+          wishInput.placeholder = "例如：" + hints.slice(0, 3).join("、") + "…";
+        }
+        const pick = document.getElementById("wishCatPick");
+        if (pick)
+          pick.innerHTML =
+            '<span class="dp-hint" style="margin:0;align-self:center">分類：</span>' +
+            Object.keys(WISH_CATS)
+              .map((k) => `<button class="wish-chip ${wishNewCat === k ? "on" : ""}" onclick="setWishNewCat('${k}')">${WISH_CATS[k].icon} ${WISH_CATS[k].name}</button>`)
+              .join("");
+      }
+
       function renderPromises() {
+        renderWishHeader();
         renderPromisePending();
         renderPromiseCompleted();
       }
@@ -5936,11 +7435,11 @@
         container.innerHTML = list
           .map(
             (p) => `
-      <div class="promise-row" id="promise-${escapeHtml(p.id)}">
-        <div class="promise-icon">⭐</div>
+      <div class="promise-row has-cat" style="--cat:${WISH_CATS[wishCatOf(p)].color}" id="promise-${escapeHtml(p.id)}">
+        <div class="promise-icon">${WISH_CATS[wishCatOf(p)].icon}</div>
         <div class="promise-info">
           <div class="promise-text">${escapeHtml(p.text)}</div>
-          <div class="promise-meta">📅 新增於 ${escapeHtml(p.date)}</div>
+          <div class="promise-meta">${wishBadge(p)}📅 新增於 ${escapeHtml(p.date)}</div>
         </div>
         <button class="promise-done-btn" onclick="completePromise(${jsArg(p.id)}, event)">✓ 完成</button>
         <button class="del-x" title="刪除" onclick="deletePromise('pending',${jsArg(p.id)})">✕</button>
@@ -5987,14 +7486,14 @@
         <div class="promise-icon">🏆</div>
         <div class="promise-info">
           <div class="promise-text">${escapeHtml(p.text)}</div>
-          <div class="promise-meta">🎉 完成於 ${escapeHtml(p.completedDate)}</div>
+          <div class="promise-meta">${wishBadge(p)}🎉 完成於 ${escapeHtml(p.completedDate)}</div>
           ${commentArea}
         </div>
         <button class="del-x" title="刪除紀錄" onclick="deletePromise('completed',${jsArg(p.id)})">✕</button>
       </div>`;
           })
           .join("");
-        list.forEach((p) => {
+        state.promises.completed.forEach((p) => {
           if (!p.comment || commentEditingIds.has(p.id)) {
             const inp = document.getElementById(`commentText-${p.id}`);
             if (inp) inp.value = p.comment || "";
@@ -6036,6 +7535,7 @@
         const promise = {
           id: uid(),
           text,
+          cat: wishNewCat,
           date: new Date().toLocaleDateString("zh-TW", {
             year: "numeric",
             month: "2-digit",
@@ -6071,6 +7571,90 @@
           s.promises[type] = s.promises[type].filter((p) => p.id !== id);
         });
       }
+
+      /* ============================================================
+   旅遊足跡：想去的城市或景點 → 去過就蓋章
+   s.travel = { places: [{ id, name, visited, date }] }
+============================================================ */
+      const TRAVEL_MAX = 100;
+      const TRAVEL_IDEAS = ["台北", "新北", "基隆", "桃園", "新竹", "苗栗", "台中", "彰化", "南投", "雲林", "嘉義", "台南", "高雄", "屏東", "宜蘭", "花蓮", "台東", "澎湖", "金門", "馬祖", "阿里山", "日月潭", "墾丁", "太魯閣", "九份", "清境農場", "合歡山", "綠島", "蘭嶼", "小琉球"];
+
+      function renderTravel() {
+        const grid = document.getElementById("stampGrid");
+        if (!grid) return;
+        const places = state.travel.places;
+        const visited = places.filter((p) => p.visited).length;
+        document.getElementById("travelStats").innerHTML = `
+      <div class="travel-stat"><b>${visited}</b>已蓋章 📍</div>
+      <div class="travel-stat"><b>${places.length - visited}</b>等著出發 ✈️</div>
+      <div class="travel-stat"><b>${places.length ? Math.round((visited / places.length) * 100) : 0}%</b>完成度</div>`;
+        const have = new Set(places.map((p) => p.name));
+        document.getElementById("travelIdeas").innerHTML =
+          '<span class="dp-hint" style="margin:0;align-self:center">快速加入：</span>' +
+          TRAVEL_IDEAS.filter((n) => !have.has(n))
+            .map((n) => `<button class="wish-chip" onclick="addTravel(${jsArg(n)})">${escapeHtml(n)}</button>`)
+            .join("");
+        grid.innerHTML =
+          places
+            .map(
+              (p) => `
+      <div class="stamp ${p.visited ? "visited" : ""}">
+        <button class="del-x" title="刪除" onclick="deleteTravel(${jsArg(p.id)})">✕</button>
+        <div class="stamp-name">${escapeHtml(p.name)}</div>
+        <div class="stamp-date">${p.visited ? "📍 " + escapeHtml(p.date || "") : "還沒去過"}</div>
+        <button class="stamp-btn" onclick="toggleTravel(${jsArg(p.id)}, event)">${p.visited ? "✓ 已蓋章" : "蓋章"}</button>
+      </div>`,
+            )
+            .join("") ||
+          '<div class="praise-empty" style="grid-column:1/-1">還沒有任何足跡，加入第一個想去的地方吧！</div>';
+      }
+
+      function addTravel(preset) {
+        const input = document.getElementById("travelInput");
+        const name = clip((typeof preset === "string" ? preset : input.value).trim(), 20);
+        if (!name) {
+          input.focus();
+          return;
+        }
+        if (state.travel.places.some((p) => p.name === name)) {
+          showToast("清單上已經有這個地方囉");
+          return;
+        }
+        if (state.travel.places.length >= TRAVEL_MAX) {
+          showToast(`最多 ${TRAVEL_MAX} 個地點`);
+          return;
+        }
+        if (typeof preset !== "string") input.value = "";
+        const place = { id: uid(), name, visited: false, date: "" };
+        commit((s) => {
+          if (s.travel.places.length >= TRAVEL_MAX) return false;
+          if (s.travel.places.some((p) => p.id === place.id || p.name === name)) return false;
+          s.travel.places.push({ ...place });
+        });
+      }
+
+      function toggleTravel(id, evt) {
+        const date = todayKey();
+        const ok = commit((s) => {
+          const p = s.travel.places.find((x) => x.id === id);
+          if (!p) return false;
+          p.visited = !p.visited;
+          p.date = p.visited ? date : "";
+        });
+        const p = state.travel.places.find((x) => x.id === id);
+        if (ok && p && p.visited) burstConfetti(evt, ["✈️", "📍", "✨"]);
+      }
+
+      function deleteTravel(id) {
+        const p = state.travel.places.find((x) => x.id === id);
+        if (!confirm(`確定要從清單移除${p ? ` ${p.name} ` : "這個地點"}嗎？`)) return;
+        commit((s) => {
+          s.travel.places = s.travel.places.filter((x) => x.id !== id);
+        });
+      }
+      window.addTravel = addTravel;
+      window.toggleTravel = toggleTravel;
+      window.deleteTravel = deleteTravel;
 
       /* ============================================================
    幸福基金 (存錢)
@@ -6184,6 +7768,115 @@
           s.savings[key].entries = s.savings[key].entries.filter(
             (e) => e.id !== id,
           );
+        });
+      }
+
+      /* ============================================================
+   灌溉發芽（投資另一半的成長基金）
+   key 是「出錢的人」：male = 男生投資給女生，female = 女生投資給男生
+============================================================ */
+      function switchFundTab(id) {
+        document.querySelectorAll(".fund-tab").forEach((b) =>
+          b.classList.toggle("active", b.dataset.fund === id),
+        );
+        ["savings-section", "growth-section"].forEach((sec) => {
+          document.getElementById(sec).style.display = sec === id ? "" : "none";
+        });
+      }
+
+      function growthTotal(key) {
+        const t = state.growth[key].entries.reduce(
+          (sum, e) => sum + (Number(e.amount) || 0),
+          0,
+        );
+        return Math.round(t * 100) / 100;
+      }
+
+      function renderGrowth() {
+        const grid = document.getElementById("growthGrid");
+        if (!grid) return;
+        grid.innerHTML = "";
+        grid.appendChild(buildGrowthCol("male", "boy", "👦 男生 ➜ 👧 女生"));
+        grid.appendChild(buildGrowthCol("female", "girl", "👧 女生 ➜ 👦 男生"));
+      }
+
+      function buildGrowthCol(key, cls, label) {
+        const col = document.createElement("div");
+        col.className = `savings-col ${cls}`;
+        const entriesHtml =
+          state.growth[key].entries
+            .map(
+              (e) => `
+      <div class="savings-entry">
+        <div class="growth-entry-main">
+          <div class="savings-entry-date">🌱 ${escapeHtml(e.date)}</div>
+          ${e.note ? `<div class="growth-note">${escapeHtml(e.note)}</div>` : ""}
+        </div>
+        <div class="savings-entry-amount">${formatMoney(e.amount, true)}</div>
+        <button class="del-x" title="刪除" onclick="deleteGrowth('${key}',${jsArg(e.id)})">✕</button>
+      </div>`,
+            )
+            .join("") ||
+          '<div class="praise-empty">還沒有澆灌紀錄，幫對方投資第一筆成長吧！</div>';
+        col.innerHTML = `
+    <div class="savings-col-head">
+      <div class="who">${label}</div>
+      <div class="savings-total-pill">已澆灌 ${formatMoney(growthTotal(key), false)}</div>
+    </div>
+    <div class="savings-add-row">
+      <input type="date" id="growthDate-${key}" value="${todayKey()}">
+      <input type="number" id="growthAmount-${key}" placeholder="金額" inputmode="decimal" min="0" max="${MAX_SAVING}" step="any">
+      <input type="text" id="growthNote-${key}" placeholder="投資什麼？例如：英文課、跑鞋" maxlength="40">
+      <button onclick="addGrowth('${key}')">🌱 澆灌</button>
+    </div>
+    <div class="savings-list">${entriesHtml}</div>`;
+        return col;
+      }
+
+      function addGrowth(key) {
+        const dateEl = document.getElementById(`growthDate-${key}`);
+        const amountEl = document.getElementById(`growthAmount-${key}`);
+        const noteEl = document.getElementById(`growthNote-${key}`);
+        const date = dateEl.value;
+        const raw = Number(amountEl.value);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(new Date(date).getTime())) {
+          showToast("請選擇正確的日期");
+          dateEl.focus();
+          return;
+        }
+        if (!amountEl.value.trim() || !Number.isFinite(raw) || raw <= 0) {
+          showToast("請填寫大於 0 的金額");
+          amountEl.focus();
+          return;
+        }
+        if (raw > MAX_SAVING) {
+          showToast(`單筆金額最多 ${MAX_SAVING.toLocaleString()} 元`);
+          amountEl.focus();
+          return;
+        }
+        const amount = Math.round(raw * 100) / 100;
+        if (amount === 0) {
+          showToast("金額最少要 0.01 元");
+          amountEl.focus();
+          return;
+        }
+        if (date > todayKey() && !confirm(`日期 ${date} 是未來的日子，確定要記錄嗎？`)) return;
+        const entry = { id: uid(), date, amount, note: noteEl.value.trim().slice(0, 40) };
+        amountEl.value = "";
+        noteEl.value = "";
+        commit((s) => {
+          const list = s.growth[key].entries;
+          if (list.some((e) => e.id === entry.id)) return;
+          list.unshift({ ...entry });
+          list.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+        });
+      }
+
+      function deleteGrowth(key, id) {
+        const e = state.growth[key].entries.find((x) => x.id === id);
+        if (!confirm(`確定要刪除這筆${e ? ` ${e.date} ${formatMoney(e.amount, true)} 的` : ""}紀錄嗎？`)) return;
+        commit((s) => {
+          s.growth[key].entries = s.growth[key].entries.filter((e) => e.id !== id);
         });
       }
 
@@ -6541,6 +8234,9 @@
 
       window.addSavings = addSavings;
       window.deleteSavings = deleteSavings;
+      window.switchFundTab = switchFundTab;
+      window.addGrowth = addGrowth;
+      window.deleteGrowth = deleteGrowth;
     </script>
   </body>
 </html>
