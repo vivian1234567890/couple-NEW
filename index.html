@@ -7670,6 +7670,15 @@
         return Math.round(t * 100) / 100;
       }
 
+      // 累計澆灌金額（只算澆灌，不扣掉取水）
+      function growthPoured(key) {
+        const t = state.growth[key].entries.reduce(
+          (sum, e) => sum + Math.max(Number(e.amount) || 0, 0),
+          0,
+        );
+        return Math.round(t * 100) / 100;
+      }
+
       function renderGrowth() {
         const grid = document.getElementById("growthGrid");
         if (!grid) return;
@@ -7685,9 +7694,9 @@
           state.growth[key].entries
             .map(
               (e) => `
-      <div class="savings-entry">
+      <div class="savings-entry ${Number(e.amount) < 0 ? "withdraw" : ""}">
         <div class="growth-entry-main">
-          <div class="savings-entry-date">🌱 ${escapeHtml(e.date)}</div>
+          <div class="savings-entry-date">${Number(e.amount) < 0 ? "💧" : "🌱"} ${escapeHtml(e.date)}${Number(e.amount) < 0 ? "　取水" : ""}</div>
           ${e.note ? `<div class="growth-note">${escapeHtml(e.note)}</div>` : ""}
         </div>
         <div class="savings-entry-amount">${formatMoney(e.amount, true)}</div>
@@ -7699,19 +7708,21 @@
         col.innerHTML = `
     <div class="savings-col-head">
       <div class="who">${label}</div>
-      <div class="savings-total-pill">已澆灌 ${formatMoney(growthTotal(key), false)}</div>
+      <div class="savings-total-pill">已澆灌 ${formatMoney(growthPoured(key), false)}</div>
     </div>
     <div class="savings-add-row">
       <input type="date" id="growthDate-${key}" value="${todayKey()}">
       <input type="number" id="growthAmount-${key}" placeholder="金額" inputmode="decimal" min="0" max="${MAX_SAVING}" step="any">
-      <input type="text" id="growthNote-${key}" placeholder="投資什麼？例如：英文課、跑鞋" maxlength="40">
-      <button onclick="addGrowth('${key}')">🌱 澆灌</button>
+      <input type="text" id="growthNote-${key}" placeholder="澆灌或取水做什麼？例如：英文課、跑鞋、繳房租" maxlength="40">
+      <button onclick="addGrowth('${key}', 1)">🌱 澆灌</button>
+      <button class="withdraw-btn" onclick="addGrowth('${key}', -1)">💧 取水</button>
     </div>
     <div class="savings-list">${entriesHtml}</div>`;
         return col;
       }
 
-      function addGrowth(key) {
+      // dir = 1 澆灌（存入）、-1 取水（取出，記成負數）
+      function addGrowth(key, dir) {
         const dateEl = document.getElementById(`growthDate-${key}`);
         const amountEl = document.getElementById(`growthAmount-${key}`);
         const noteEl = document.getElementById(`growthNote-${key}`);
@@ -7732,13 +7743,17 @@
           amountEl.focus();
           return;
         }
-        const amount = Math.round(raw * 100) / 100;
-        if (amount === 0) {
+        const rounded = Math.round(raw * 100) / 100;
+        if (rounded === 0) {
           showToast("金額最少要 0.01 元");
           amountEl.focus();
           return;
         }
+        const amount = dir === -1 ? -rounded : rounded;
         if (date > todayKey() && !confirm(`日期 ${date} 是未來的日子，確定要記錄嗎？`)) return;
+        if (amount < 0 && growthTotal(key) + amount < 0 &&
+            !confirm(`取水後水量會變成 ${formatMoney(growthTotal(key) + amount, false)}（負數），確定要記錄嗎？`))
+          return;
         const entry = { id: uid(), date, amount, note: noteEl.value.trim().slice(0, 40) };
         amountEl.value = "";
         noteEl.value = "";
