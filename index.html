@@ -2071,7 +2071,9 @@
         background: var(--accentsoft);
       }
       .cal-card {
-        margin-top: 16px;
+        max-width: 360px;
+        margin: 16px auto 0;
+        padding: 12px !important;
         background: var(--paper);
         border: 2px solid var(--line);
         border-radius: 20px;
@@ -2110,7 +2112,7 @@
         padding-bottom: 2px;
       }
       .cal-cell {
-        aspect-ratio: 1 / 1.1;
+        aspect-ratio: 1 / 0.85;
         border-radius: 10px;
         background: #fff;
         border: 1px solid var(--line);
@@ -2937,6 +2939,17 @@
         top: 4px;
         right: 4px;
       }
+      .streak-pair {
+        margin: 16px 0 12px !important;
+        grid-template-columns: 1fr 1fr !important; /* 手機上兩人也並排 */
+        gap: 10px !important;
+      }
+      @media (max-width: 420px) {
+        .streak-pair .streak-num b { font-size: 34px; }
+        .streak-pair .streak-next { font-size: 11.5px; }
+        #moodStreak .streak-week { gap: 4px; }
+        #moodStreak .streak-day { width: 36px; }
+      }
       .streak-card {
         background: linear-gradient(135deg, #fff3dc, #ffe6e0);
         border: 2px solid #f2debb;
@@ -3509,6 +3522,7 @@
           </div>
           <p class="section-desc">點一個表情就完成打卡，再點一次可以取消 😊</p>
           <div class="checkin-grid" id="checkinToday"></div>
+          <div id="moodStreak"></div>
           <div id="checkinCalendar"></div>
         </section>
 
@@ -3542,26 +3556,12 @@
       </div>
       <div class="wrap">
         <div class="pp-tabs" id="ppTabs">
-          <button class="pp-tab on" data-pane="pp-daily" onclick="switchPromiseTab('pp-daily')">🔥 共同目標<i class="pp-dot" id="ppDailyDot"></i></button>
-          <button class="pp-tab" data-pane="pp-wish" onclick="switchPromiseTab('pp-wish')">🌟 願望清單</button>
+          <button class="pp-tab on" data-pane="pp-wish" onclick="switchPromiseTab('pp-wish')">🌟 願望清單</button>
           <button class="pp-tab" data-pane="pp-travel" onclick="switchPromiseTab('pp-travel')">👣 旅遊足跡</button>
           <button class="pp-tab" data-pane="pp-goal" onclick="switchPromiseTab('pp-goal')">🎯 本月目標</button>
         </div>
 
-        <div class="pp-pane on" id="pp-daily">
-          <section id="daily-section">
-            <div class="section-head">
-              <span class="tag">每天</span>
-              <h2>共同目標打卡</h2>
-            </div>
-            <p class="section-desc">
-              訂幾件每天要一起做的小事，各自打卡。獎勵看的是每個人「心情打卡」的連續天數 🔥
-            </p>
-            <div id="dailyBox"></div>
-          </section>
-        </div>
-
-        <div class="pp-pane" id="pp-wish">
+        <div class="pp-pane on" id="pp-wish">        <div class="pp-pane" id="pp-wish">
           <section id="wish-section">
             <div class="section-head">
               <span class="tag">一起</span>
@@ -3678,7 +3678,6 @@
       >
         <span class="bn-icon">⭐</span>
         <span class="bn-label">約定清單</span>
-        <i class="bn-dot" id="bnPromiseDot"></i>
       </button>
       <button
         class="bottom-nav-btn"
@@ -4642,7 +4641,6 @@
           "goal2-section",
           renderGoals2,
         );
-        renderSection("daily", [s.daily, s.moodCheckin, todayKey(), getMe()], "daily-section", renderDaily);
         renderSection("wishes", s.promises, "wish-section", renderPromises);
         renderSection("travel", s.travel, "travel-section", renderTravel);
         renderSection("savings", s.savings, "savings-section", renderSavings);
@@ -5451,7 +5449,6 @@
           lastSig.praise = null;
           lastSig.mvp = null;
           lastSig.goals2 = null;
-          lastSig.daily = null;
           renderData();
         }
       }, 60000);
@@ -6134,6 +6131,7 @@
       </div>`;
           })
           .join("");
+        renderMoodStreak();
         renderCalendar();
       }
 
@@ -7132,27 +7130,13 @@
       }
 
       /* ============================================================
-   每日約定 + 心情打卡連續天數
-   - 連續天數看的是「心情打卡」（兩人各算各的）
+   心情打卡連續天數（顯示在心情樹洞）
+   - 兩人各算各的
    - 連續 7 天：本人得 1 小點；連續 30、60、90 天：本人各得 1 大點（同一段連續只送一次）
-   - 下方是每日約定清單（一起散步、一起騎腳踏車…），各自打卡，只能按自己的
-   - 資料：s.daily = { items:[{id,text}], log:{日期:{約定id: 1男生|2女生|3兩人}}, rewarded:{} }
+   - 已送過的獎勵記在 s.daily.rewarded（舊版的每日約定資料 items / log 保留在雲端，不再顯示）
 ============================================================ */
-      const DAILY_MAX_ITEMS = 8;
-      const DAILY_KEEP_DAYS = 200;
       // 連續幾天 → 獎勵（small = 小點、big = 大點）
       const MOOD_REWARDS = { 7: { small: 1 }, 30: { big: 1 }, 60: { big: 1 }, 90: { big: 1 } };
-      const DAILY_IDEAS = [
-        "一起散步",
-        "一起騎腳踏車",
-        "一起運動",
-        "一起煮一餐",
-        "一起看一部影片",
-        "一起早睡",
-        "各說一件感謝的事",
-      ];
-      const BIT = { boy: 1, girl: 2 };
-
       function dayAdd(key, delta) {
         const [y, m, d] = key.split("-").map(Number);
         return todayKeyOf(new Date(y, m - 1, d + delta));
@@ -7217,13 +7201,11 @@
         return `再 ${m - n} 天（連續 ${m} 天）得 ${r.small ? r.small + " 小點" : r.big + " 大點"} 🎁`;
       }
 
-      function renderDaily() {
-        const box = document.getElementById("dailyBox");
+      // 心情樹洞：兩人各自的連續天數 + 最近 7 天
+      function renderMoodStreak() {
+        const box = document.getElementById("moodStreak");
         if (!box) return;
-        const d = state.daily;
-        const me = getMe();
         const tk = todayKey();
-        const bitOf = (id, who) => (num((d.log[tk] || {})[id]) & BIT[who]) !== 0;
         const moodOf = (k, who) => (state.moodCheckin[k] || {})[who] || "";
 
         // 兩人各自的連續天數
@@ -7249,122 +7231,14 @@
           week += `<div class="streak-day ${cls} ${i === 0 ? "today" : ""}"><div class="sd-box">${escapeHtml(b)}${escapeHtml(g)}</div>${i === 0 ? "今天" : "週" + wd}</div>`;
         }
 
-        let html = `<div class="me-row">這支手機是：
-          <button class="me-btn boy ${me === "boy" ? "on" : ""}" onclick="setMe('boy')">👦 男生</button>
-          <button class="me-btn girl ${me === "girl" ? "on" : ""}" onclick="setMe('girl')">👧 女生</button>
-        </div>
-        <div class="g2-grid" style="margin:0 0 12px">${cardFor("boy")}${cardFor("girl")}</div>
+        box.innerHTML = `<div class="g2-grid streak-pair" style="margin:0 0 12px">${cardFor("boy")}${cardFor("girl")}</div>
         <div class="streak-card" style="padding:12px">
           <div class="streak-sub" style="margin:0">最近 7 天心情打卡（左 👦、右 👧）</div>
           <div class="streak-week">${week}</div>
         </div>`;
-
-        // 今天的心情打卡（只能打自己的；和「積分樂園」的打卡是同一份）
-        if (me) {
-          const cur = moodOf(tk, me);
-          html += `<div class="dp-hint" style="margin-top:0">${me === "boy" ? "👦" : "👧"} 今天的心情打卡${cur ? "（再點一次可取消）" : "，打卡就累積連續天數"}</div>
-          <div class="emo-row" style="margin-bottom:14px">${MOODS.map(
-            (x) =>
-              `<button class="emo-btn ${cur === x.e ? "on" : ""}" title="${x.t}" onclick="setCheckin('${me}','${x.e}')">${x.e}</button>`,
-          ).join("")}</div>`;
-        } else {
-          html += `<div class="dp-hint">先選上面的「這支手機是誰」，就能在這裡打卡心情囉</div>`;
-        }
-
-        html += `<h3 class="dp-hint" style="margin-top:6px">📋 共同目標</h3>`;
-        if (d.items.length && d.items.every((it) => bitOf(it.id, "boy") && bitOf(it.id, "girl")))
-          html += `<div class="dp-allDone">🌟 今天的共同目標全部完成！</div>`;
-
-        d.items.forEach((it) => {
-          const btn = (who, label) => {
-            const on = bitOf(it.id, who);
-            const mine = me === who ? "mine" : "";
-            return `<button class="dp-check ${who} ${on ? "on" : ""} ${mine}" onclick="toggleDaily(${jsArg(it.id)},'${who}',event)">${on ? "✅" : "⬜"} ${label}</button>`;
-          };
-          html += `<div class="dp-item">
-            <div class="dp-top"><div class="dp-text">${escapeHtml(it.text)}</div>
-              <button class="dp-del" title="刪除這個共同目標" onclick="deleteDaily(${jsArg(it.id)})">✕</button></div>
-            <div class="dp-checks">${btn("boy", "👦 男生")}${btn("girl", "👧 女生")}</div>
-          </div>`;
-        });
-
-        if (d.items.length < DAILY_MAX_ITEMS) {
-          const have = new Set(d.items.map((x) => x.text));
-          const chips = DAILY_IDEAS.filter((t) => !have.has(t))
-            .map((t) => `<button class="dp-chip" onclick="addDaily(${jsArg(t)})">＋ ${escapeHtml(t)}</button>`)
-            .join("");
-          html += `<div class="promise-add-row" style="margin-top:12px">
-            <input type="text" id="dailyInput" maxlength="40" placeholder="自己訂一個，例如：一起存錢、一起讀書" onkeydown="if(event.key==='Enter')addDaily()">
-            <button onclick="addDaily()">＋ 新增</button>
-          </div>
-          <div class="dp-chips">${chips}</div>`;
-        } else html += `<div class="dp-hint">最多 ${DAILY_MAX_ITEMS} 個共同目標，先刪掉一個再新增吧</div>`;
-
-        box.innerHTML = html;
-
-        // 紅點：我今天還沒打卡心情、或還有沒打卡的約定（沒選身分時，看兩人的約定）
-        const pending = me
-          ? !moodOf(tk, me) || d.items.some((it) => !bitOf(it.id, me))
-          : d.items.some((it) => !bitOf(it.id, "boy") || !bitOf(it.id, "girl"));
-        ["ppDailyDot", "bnPromiseDot"].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.classList.toggle("show", pending);
-        });
-      }
-
-      function addDaily(text) {
-        const input = document.getElementById("dailyInput");
-        let t = (text !== undefined ? text : input ? input.value : "").trim();
-        if (!t) {
-          if (input) input.focus();
-          return;
-        }
-        t = clip(t, 40);
-        if (state.daily.items.length >= DAILY_MAX_ITEMS) return;
-        if (input) input.value = "";
-        const item = { id: uid(), text: t };
-        commit((s) => {
-          if (s.daily.items.length >= DAILY_MAX_ITEMS) return false;
-          if (s.daily.items.some((x) => x.id === item.id || x.text === t)) return false;
-          s.daily.items.push({ ...item });
-        });
-      }
-
-      function deleteDaily(id) {
-        if (!confirm("確定刪除這個共同目標嗎？")) return;
-        commit((s) => {
-          s.daily.items = s.daily.items.filter((x) => x.id !== id);
-        });
-      }
-
-      function toggleDaily(id, who, evt) {
-        const me = getMe();
-        if (me && me !== who) {
-          showToast(`這是${who === "boy" ? "他" : "她"}的打卡，請${who === "boy" ? "他" : "她"}自己按喔`);
-          return;
-        }
-        const dk = todayKey();
-        const ok = commit((s) => {
-          if (!s.daily.items.some((x) => x.id === id)) return false;
-          const day = s.daily.log[dk] || (s.daily.log[dk] = {});
-          const m = num(day[id]) ^ BIT[who];
-          if (m) day[id] = m;
-          else delete day[id];
-          if (!Object.keys(day).length) delete s.daily.log[dk];
-          // 只保留最近 DAILY_KEEP_DAYS 天
-          Object.keys(s.daily.log)
-            .sort()
-            .slice(0, -DAILY_KEEP_DAYS)
-            .forEach((k) => delete s.daily.log[k]);
-        });
-        if (ok && (num((state.daily.log[dk] || {})[id]) & BIT[who]) !== 0)
-          burstConfetti(evt, who === "boy" ? ["⭐", "✨"] : ["🌸", "✨"]);
       }
 
       window.switchPromiseTab = switchPromiseTab;
-      window.addDaily = addDaily;
-      window.deleteDaily = deleteDaily;
-      window.toggleDaily = toggleDaily;
 
       /* ============================================================
    約定清單 (願望清單 + 已完成 + 慶祝動畫)
