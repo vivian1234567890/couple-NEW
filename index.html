@@ -5487,6 +5487,10 @@
           } else {
             if (v < 0 && p.big <= 0) return false;
             p.big = Math.max(0, p.big + v);
+            // 1 大點 = 10 小點，「今天已集」也要一起算
+            if (!p.today || p.today.date !== dk)
+              p.today = { date: dk, count: 0 };
+            p.today.count = Math.max(0, p.today.count + v * 10);
           }
         });
         if (ok && willConvert) {
